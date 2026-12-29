@@ -1,20 +1,29 @@
 /**
- * Menu and dialog entry points for the container-bound app.
+ * Menu and dialog entry points for the Poetry Formatter Editor Add-on.
  *
- * This is a bound script: no doGet, no web app deployment. The menu is added on
- * every document open and the UI runs in a modal dialog on the active document.
+ * The add-on is a standalone script with an `addOns.docs` manifest. It runs
+ * inside the active document, so `DocumentApp.getActiveDocument()` and document
+ * properties are both available without a doc ID.
  */
 
 /**
- * Simple trigger: builds the Poetry Formatter menu.
+ * Simple trigger: builds the add-on menu under Extensions.
  */
 function onOpen() {
 	DocumentApp.getUi()
-		.createMenu("Poetry Formatter")
+		.createAddonMenu()
 		.addItem("Open Poetry Formatter", "openFormatter")
 		.addSeparator()
 		.addItem("About", "showAbout")
 		.addToUi();
+}
+
+/**
+ * Runs once when the add-on is installed; create the menu immediately.
+ * @param {object} event
+ */
+function onInstall(event) {
+	onOpen(event);
 }
 
 /**

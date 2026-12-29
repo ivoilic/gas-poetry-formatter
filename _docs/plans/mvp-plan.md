@@ -2,7 +2,7 @@
 
 Status: implemented (pending real-document E2E)
 Last updated: 2025-12-29
-Decided: container-bound script + menu/dialog (§3) · bidirectional sync (§5) ·
+Decided: Editor Add-on + menu/dialog (§3) · bidirectional sync (§5) ·
 user-selectable sonnet counts (§2.4) · stanza layout (§2.5) · arbitrary documents
 (§4.2–4.3) · US English UI
 Source of form rules: https://en.wikipedia.org/wiki/Crown_of_sonnets
@@ -179,7 +179,14 @@ Inputs are only shown where they apply: master order only for heroic, stanza
 layout only when a template is being generated (an existing document keeps its
 own spacing), counts only at creation or confirmation.
 
-## 3. Access & deployment model — container-bound script + menu/dialog (decided)
+## 3. Access & deployment model — menu/dialog (shipped as an Editor Add-on)
+
+> **Superseded on distribution (final):** the app ships as a **Google Docs
+> Editor Add-on** — a standalone project with an `addOns.docs` manifest,
+> `createAddonMenu`, and `onInstall`, installed once per account (Deploy → Test
+> deployments → Install). Everything below about the UI, `getActiveDocument()`,
+> document properties, and the absence of a web app still holds. Only the
+> binding/deployment mechanics changed: no `--parentId`, no per-document script.
 
 The script is **bound to the poetry document**. It adds a `Poetry Formatter` menu
 whose items open an HTML modal dialog served from the built `dist/index.html`.
@@ -189,8 +196,8 @@ Why this model:
 - No doc ID plumbing, no URL paste step, no "share this doc with the app" copy
   problem: the script lives inside the document it edits and inherits its access
   list.
-- `DocumentApp.getActiveDocument()` works (bound scripts only, when invoked from
-  the menu, dialog, trigger, or script editor).
+- `DocumentApp.getActiveDocument()` works when invoked from the add-on menu,
+  dialog, or trigger (add-ons execute inside the active document).
 - No deployment or version pinning: a bound UI is served straight from the
   project, so `clasp push` is live for the owner.
 - The narrow `documents.currentonly` scope is available, which produces a much
@@ -199,13 +206,16 @@ Why this model:
 
 How it runs:
 
-- `onOpen()` builds the menu via `DocumentApp.getUi().createMenu(...).addToUi()`.
+- `onOpen()` builds the menu via
+  `DocumentApp.getUi().createAddonMenu(...).addToUi()`, and `onInstall()` calls
+  it so the menu exists immediately after installation.
 - `openFormatter()` calls
   `HtmlService.createHtmlOutputFromFile("index").setWidth(780).setHeight(640)` and
   `getUi().showModalDialog(html, "Poetry Formatter")`. Docs honors
   `setWidth`/`setHeight` for dialogs, and `google.script.host.setWidth/setHeight`
   can resize later, so the UI is designed for a ~780×640 viewport.
-- No `doGet`, no `webapp` block, no `USER_ACCESSING` decision.
+- No `doGet`, no `webapp` block, no `USER_ACCESSING` decision; the add-on
+  manifest declares `addOns.docs`.
 
 Rejected: standalone web app + pasted doc URL (extra consent flow and anonymous
 users can never authorize Docs access), and a hybrid of the two (more surface,
@@ -221,7 +231,14 @@ no benefit once the script is bound).
 	"oauthScopes": [
 		"https://www.googleapis.com/auth/documents.currentonly",
 		"https://www.googleapis.com/auth/script.container.ui"
-	]
+	],
+	"addOns": {
+		"common": {
+			"name": "Poetry Formatter",
+			"logoUrl": "https://upload.wikimedia.org/.../Crown_icon_transparent.png"
+		},
+		"docs": {}
+	}
 }
 ```
 
@@ -246,9 +263,9 @@ no benefit once the script is bound).
 4. Reload the doc → the `Poetry Formatter` menu appears.
 
 `package.json`: `deploy`, `deployments`, and `open-web-app` no longer mean
-anything for a bound script. Replace `open` with `clasp open-script` and drop the
-deployment scripts (versions/deployments are only needed for add-on publishing,
-post-MVP).
+anything for a test deployment. Replace `open` with `clasp open-script` and drop
+the deployment scripts (versions and Marketplace deployments are only needed for
+public publishing, post-MVP).
 
 ### Distribution and "new poem"
 
@@ -258,7 +275,7 @@ post-MVP).
   to `https://docs.google.com/document/d/<id>/copy` so one click opens the Docs
   copy flow.
 - MVP supports one poem structure per document. Wide distribution as an Editor
-  Add-on is post-MVP (that needs a standalone project plus add-on deployment).
+  Add-on distribution is now the shipped model (installed test deployment).
 - The code is visible to anyone with edit access to the doc. Acceptable here, but
   no secrets belong in the project.
 
@@ -360,7 +377,8 @@ counts inferred from rhyme. Each returns `unsupported` with concrete guidance
 
 ### 4.4 Configuration & baseline (document properties)
 
-A bound script can use `PropertiesService.getDocumentProperties()`, which is
+A bound script or an installed add-on can use
+`PropertiesService.getDocumentProperties()`, which is
 shared by every collaborator, travels with copies of the doc, and holds up to
 9 KB per value. Two keys:
 
@@ -613,8 +631,9 @@ New AGENTS.md rules worth writing down explicitly:
   write without a matching fingerprint.
 - The sync baseline is stored in **document properties**, chunked; changing its
   shape is a schema migration (`pf:baseline:v1`).
-- The app is a container-bound script UI: no `doGet`, no web app deployment, no
-  doc IDs in server functions — everything acts on the active document.
+- The app is an Editor Add-on: no `doGet`, no web app deployment, no doc IDs in
+  server functions — everything acts on the active document. `onOpen` uses
+  `createAddonMenu`; `onInstall` builds the menu immediately.
 
 ## 9. Phases
 
@@ -729,7 +748,7 @@ English); export to PDF/text.
 All format/access questions are settled; defaults are recorded in §2.6 and each
 variant is an input in the UI.
 
-1. ~~**Access model**~~ — **container-bound script + menu/dialog** (§3). No web
+1. ~~**Access model**~~ — **Editor Add-on with a menu/dialog** (§3). No web
    app deployment, no doc-ID plumbing, shared document-property baseline.
 2. ~~**Heroic master order**~~ — **default `last`** (the linking lines in the
    order they appear, Poetry Foundation), with a **radio for first lines**. The
@@ -780,6 +799,9 @@ seams.
 
 ### Not built (blocked or post-MVP)
 
-- Real-document E2E (`_docs/e2e-checklist.md`): needs binding the project to a
-  document and `clasp push` with the owner's authorization.
+- Real-document E2E (`_docs/e2e-checklist.md`): needs the add-on test deployment
+  installed for the account (one click in Deploy → Test deployments → Install)
+  and the owner's authorization.
+- Marketplace publishing (public listing) — the current install is a test
+  deployment.
 - Editor Add-on packaging, sidebar, resize/extend, i18n, quick-sync menu actions.

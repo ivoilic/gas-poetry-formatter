@@ -7,7 +7,7 @@ of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 
 | Category | Technology                                              |
 | -------- | ------------------------------------------------------- |
-| Runtime  | Google Apps Script (V8), container-bound                |
+| Runtime  | Google Apps Script (V8), Docs Editor Add-on             |
 | UI       | React 19 + Vite 8, Tailwind CSS v4, shadcn/ui (Base UI) |
 | Tooling  | clasp 3, Oxlint, Oxfmt, pnpm                            |
 | Tests    | Node harnesses + vitest (machine and dialog)            |

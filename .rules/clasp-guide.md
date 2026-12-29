@@ -1,7 +1,8 @@
-# clasp + Vite Development Guide (container-bound)
+# clasp + Vite Development Guide (Editor Add-on)
 
-This project is a **document-bound Apps Script**. It has no `doGet` and no web app
-deployment; the UI is opened from a menu item as a dialog.
+This project is a **Google Docs Editor Add-on**: a standalone Apps Script project
+with an `addOns.docs` manifest. It has no `doGet`, no web app deployment, and no
+per-document binding; the UI is opened from an Extensions submenu as a dialog.
 
 - Source: https://developers.google.com/apps-script/guides/bound
 - Source: https://github.com/google/clasp/blob/master/README.md#create
@@ -14,25 +15,20 @@ deployment; the UI is opened from a menu item as a dialog.
    pnpm exec clasp login
    ```
 
-2. Prepare the Google Doc that will hold the poems and bind a script project to
-   it, either:
-
-   ```bash
-   pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"
-   ```
-
-   or open **Extensions → Apps Script** in the document, copy the script ID, and
-   run:
+2. Point clasp at the add-on project:
 
    ```bash
    pnpm exec clasp clone-script <scriptId>
    ```
 
+   (or `pnpm exec clasp create-script --rootDir dist --title "Poetry Formatter"`
+   for a brand-new project, then add the `addOns` block to
+   `src/gas/appsscript.json`).
+
 3. Confirm that `.clasp.json` has `rootDir` set to `dist`.
 
 > `.clasp.json` is gitignored. Do not commit it.
-> `clasp create-script` creates a standalone project, so `--parentId` is
-> required to bind it to a document.
+> An add-on is a **standalone** project; never bind it with `--parentId`.
 
 ## Development cycle [MUST]
 
@@ -49,21 +45,24 @@ deployment; the UI is opened from a menu item as a dialog.
    ```
    `pnpm run build` produces `dist/` (`index.html` plus every `.gs` file), then
    `clasp push --force` runs.
-4. **Verify**: reload the document, open the `Poetry Formatter` menu, and open
-   the dialog. The first run shows the authorization prompt.
+4. **Install once per account**: in the Apps Script editor, **Deploy → Test
+   deployments → Install**, then approve the prompt.
+5. **Verify**: in any document, **Extensions → Poetry Formatter → Open Poetry
+   Formatter**.
 
 ## About deployment
 
-- A bound UI is served **straight from the project**, so creating a version or a
-  deployment is unnecessary; `clasp push` is live for the owner.
+- A test deployment serves the **current project head**, so `clasp push` is live
+  without creating a version or redeploying. Create a version/deployment only
+  when publishing to the Marketplace.
 - `clasp deploy` / `clasp list-deployments` are only needed to publish an Editor
   Add-on (post-MVP).
 
 ## Development notes [SHOULD]
 
-- **Access**: the script inherits the document's permissions. Anyone with edit
-  access can view and run the code, so keep secrets out of it. View-only users
-  can run it, but writes fail with `READ_ONLY_ACCESS`.
+- **Access**: each user authorizes the add-on for their own account; it only
+  receives the current document scope. A view-only document still opens the
+  dialog, but writes fail with `READ_ONLY_ACCESS`.
 - **Do not add a `webapp` block.** Scopes stay at `documents.currentonly` and
   `script.container.ui`.
 - **Server functions**: `onOpen`, `openFormatter`, and `api*` are top-level
@@ -73,8 +72,9 @@ deployment; the UI is opened from a menu item as a dialog.
   pushed `dist/index.html` (source: `src/web/index.html`).
 - **Dialog size**: `setWidth(780).setHeight(640)`; Docs honors this as the
   initial size. Use `google.script.host.setWidth/setHeight` to resize.
-- **New poem**: a bound script travels with a copy of the document, so use
-  File → Make a copy (the app's "New poem" link) to start another poem.
+- **New poem**: the add-on is installed account-wide, so simply create a document
+  or use File → Make a copy; the app's "New poem" link opens Docs' copy flow.
+  Per-document configuration travels with copies.
 - **Dependencies**: npm packages do not run in the Apps Script runtime. Use GAS
   libraries or a CDN on the web side.
 

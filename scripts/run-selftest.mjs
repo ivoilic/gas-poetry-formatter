@@ -70,15 +70,8 @@ const context = {
 		},
 		getActiveDocument: () => null,
 		getUi: () => ({
-			createMenu: () => ({
-				addItem() {
-					return this;
-				},
-				addSeparator() {
-					return this;
-				},
-				addToUi() {},
-			}),
+			createMenu: () => menuBuilder(),
+			createAddonMenu: () => menuBuilder(),
 			alert() {},
 			showModalDialog() {},
 		}),
@@ -109,4 +102,16 @@ try {
 } catch (error) {
 	console.error(error.stack || error.message || error);
 	process.exitCode = 1;
+}
+
+function menuBuilder() {
+	return {
+		addItem() {
+			return this;
+		},
+		addSeparator() {
+			return this;
+		},
+		addToUi() {},
+	};
 }

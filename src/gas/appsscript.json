@@ -5,5 +5,12 @@
 	"oauthScopes": [
 		"https://www.googleapis.com/auth/documents.currentonly",
 		"https://www.googleapis.com/auth/script.container.ui"
-	]
+	],
+	"addOns": {
+		"common": {
+			"name": "Poetry Formatter",
+			"logoUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Crown_icon_transparent.png/128px-Crown_icon_transparent.png"
+		},
+		"docs": {}
+	}
 }

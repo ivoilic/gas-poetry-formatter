@@ -2,10 +2,11 @@
 
 ## Project
 
-Poetry Formatter is a **container-bound Google Apps Script** app that keeps the
-linked lines of a Crown of Sonnets / Heroic Crown of Sonnets in sync inside a
-Google Doc. It adds a `Poetry Formatter` menu that opens a React dialog built
-with Vite, TypeScript, Tailwind CSS, and shadcn/ui (Base UI). Use **pnpm**.
+Poetry Formatter is a **Google Docs Editor Add-on** that keeps the linked lines
+of a Crown of Sonnets / Heroic Crown of Sonnets in sync inside a Google Doc. It
+adds a `Poetry Formatter` submenu under Extensions that opens a React dialog
+built with Vite, TypeScript, Tailwind CSS, and shadcn/ui (Base UI). Use
+**pnpm**.
 
 Design and decisions: `_docs/plans/mvp-plan.md`. Manual checklist:
 `_docs/e2e-checklist.md`.
@@ -41,9 +42,14 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 
 ## Architecture Rules
 
-- **Bound script only.** There is no `doGet` and no web app deployment. Do not
-  add a `webapp` block to the manifest, and do not pass document IDs into server
-  functions — operate on `DocumentApp.getActiveDocument()`.
+- **Editor Add-on only.** The project is standalone with an `addOns.docs`
+  manifest, `createAddonMenu`, and `onInstall`. There is no `doGet`, no web app
+  deployment, and no per-document binding. Do not add a `webapp` block, and do
+  not pass document IDs into server functions — operate on
+  `DocumentApp.getActiveDocument()`, which works because add-ons execute in the
+  active document.
+- **Document properties are available** to add-ons, so `pf:config` and the sync
+  baseline keep working; do not replace them with script properties.
 - **Scopes stay minimal:** `documents.currentonly` +
   `script.container.ui`. Adding broader scopes needs a concrete reason.
 - **Line identity comes from parsing**, not from the template. `structure-parser.gs`
@@ -64,7 +70,8 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Config and baseline live in document properties** (`pf:config`,
   `pf:baseline:v1:*`, chunked at 8 KB). Changing their shape is a schema
   migration.
-- Keep `onOpen`, `openFormatter`, and `api*` functions top-level without `export`.
+- Keep `onOpen`, `onInstall`, `openFormatter`, and `api*` functions top-level
+  without `export`.
 - UI copy is **US English**. The copy is a product surface, not a translation
   layer.
 

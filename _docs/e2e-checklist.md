@@ -5,10 +5,13 @@ calling the MVP done.
 
 ## Setup
 
-- [ ] Reload the document: `Poetry Formatter` menu appears.
-- [ ] First run shows the authorization prompt; scopes are "current document" and
-      "display UI" only.
-- [ ] `pnpm run test:gas` passes locally.
+- [ ] `pnpm run push` uploads 11 files.
+- [ ] In the Apps Script editor, **Deploy → Test deployments → Install** succeeds.
+- [ ] Open any Google Doc: **Extensions → Poetry Formatter → Open Poetry
+      Formatter** is present.
+- [ ] First run shows the authorization prompt; scopes are the current document
+      and the UI only.
+- [ ] `pnpm test` passes locally.
 
 ## Templates
 
@@ -65,10 +68,11 @@ calling the MVP done.
 - [ ] View-only doc: dialog opens, sync fails with `READ_ONLY_ACCESS`.
 - [ ] Preview, then edit the doc in another window, then apply → `STALE`.
 - [ ] 20-sonnet crown template creation completes and is timed (< 40 s).
-- [ ] File → Make a copy: menu is present in the copy, config/baseline come along,
-      and the first sync in the copy behaves sanely.
+- [ ] File → Make a copy: the add-on menu is still present (account-wide), the
+      config/baseline travel with the copy, and the first sync behaves sanely.
 
 ## Distribution
 
-- [ ] Share the doc with an editor: they can open the menu, authorize, and sync.
-- [ ] After `clasp push`, the dialog serves the new build with no deploy step.
+- [ ] Share the doc with an editor who has the add-on installed: they can open the
+      menu, authorize, and sync.
+- [ ] After `clasp push`, the add-on serves the new build with no redeploy step.

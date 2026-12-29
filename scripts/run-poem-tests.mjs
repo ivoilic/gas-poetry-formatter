@@ -44,7 +44,12 @@ const context = {
 			NORMAL: "NORMAL",
 		},
 		getActiveDocument: () => null,
-		getUi: () => ({ alert() {}, showModalDialog() {} }),
+		getUi: () => ({
+			alert() {},
+			showModalDialog() {},
+			createMenu: () => menuBuilder(),
+			createAddonMenu: () => menuBuilder(),
+		}),
 	},
 	HtmlService: { createHtmlOutputFromFile: () => ({}) },
 	LockService: {
@@ -305,3 +310,15 @@ console.log(
 	failures ? `\n${failures} failure(s)` : "\npoem fixtures: all checks passed",
 );
 process.exitCode = failures ? 1 : 0;
+
+function menuBuilder() {
+	return {
+		addItem() {
+			return this;
+		},
+		addSeparator() {
+			return this;
+		},
+		addToUi() {},
+	};
+}

@@ -32,9 +32,10 @@ master order (`last` default, `first`).
 
 ## How it works
 
-- The app is a **container-bound Apps Script** project: it adds a
-  `Poetry Formatter` menu to the document and opens a React dialog. There is no
-  web app deployment.
+- The app is a **Google Docs Editor Add-on**: a standalone Apps Script project
+  with an `addOns.docs` manifest. Once installed for your account it adds a
+  `Poetry Formatter` submenu under **Extensions** in every document and opens a
+  React dialog. There is no web app deployment and no per-document binding.
 - Line identity is derived from the document (non-empty paragraphs grouped into
   sonnets of exactly 14 lines). Invisible **named ranges** (`pf:v1:line:*`) are
   then bound to those paragraphs as a cache; they are never trusted over the
@@ -52,37 +53,37 @@ master order (`last` default, `first`).
 
 Requirements: Node 20+, pnpm 10+, and a Google account.
 
-1. Install dependencies:
+1. Install dependencies and authenticate:
 
    ```bash
    pnpm install
+   pnpm exec clasp login
    ```
 
-2. Create the Google Doc that will hold your crown, then bind a script project to
-   it. Either:
+2. Point clasp at your add-on project (skip if `.clasp.json` already exists):
 
    ```bash
-   pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"
+   pnpm exec clasp clone-script <scriptId>   # or clasp create-script for a new project
    ```
 
-   or open the doc → **Extensions → Apps Script**, copy the script ID, and run
-   `pnpm exec clasp clone-script <scriptId>`.
-
-3. Authenticate once if needed: `pnpm exec clasp login`.
-
-4. Build and push:
+3. Build and push:
 
    ```bash
    pnpm run push
    ```
 
-5. Reload the document. A **Poetry Formatter** menu appears. Authorize the script
-   when prompted (it asks only for access to this document and its UI).
+4. Install it once for your account: open the project in the Apps Script editor
+   (`pnpm run open`), then **Deploy → Test deployments → Install**. Approve the
+   prompt; it asks only for the current document and the UI.
 
-> A `clasp push` is live immediately for the document owner — no version or
-> deployment step. The script project is bound to one document; copy the document
-> to start another poem (the app offers a **New poem** link that opens Docs' copy
-> flow).
+5. In any Google Doc: **Extensions → Poetry Formatter → Open Poetry Formatter**.
+
+> The add-on is installed per Google account, not per document. Later
+> `clasp push` runs are live for the test deployment without reinstalling.
+> The add-on icon is a CC0 crown image hosted on Wikimedia Commons (see
+> `src/gas/appsscript.json`); it is only a URL in the manifest.
+> Document configuration and the sync baseline live in each document's
+> properties, so copies of a poem carry their own structure.
 
 ## Development
 
