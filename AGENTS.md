@@ -65,9 +65,10 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
   punctuation, and whitespace are ignored so seam variants survive. Do not
   compare lines with `===` in sync or inference paths.
 - **Auto Format is polling, not triggers.** Docs has no edit trigger; the open
-  panel polls `apiAutoSync`. Keep the two-poll fingerprint check before writing,
-  read only constrained slots, keep polling on the transient `incomplete` status,
-  and stop on conflicts or non-`BUSY` errors.
+  panel polls `apiAutoSync` and commits on the first detection (`"*"`). Keep the
+  authoritative re-confirmation before writing, read only constrained slots, keep
+  polling on the transient `incomplete` status, and stop on conflicts or
+  non-`BUSY` errors.
 - **The panel flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
   Add views/transitions there and render from `snapshot.matches(...)`; do not
   reintroduce ad-hoc `useState` flow flags in `App.tsx`. Side effects go through

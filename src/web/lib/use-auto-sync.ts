@@ -13,11 +13,12 @@ type AutoSyncOptions = {
 /**
  * Polls the document for linked-line changes while the panel is idle.
  *
- * Docs has no edit trigger, so the panel polls instead. A change is only applied
- * after the same fingerprint is seen on two consecutive polls, which keeps the
- * formatter from writing while the poet is mid-keystroke. Conflicting edits stop
- * the loop and are handed back to the panel for a decision.
+ * Docs has no edit trigger, so the panel polls instead. The server commits on the
+ * first detection (`"*"`), so a change lands about one poll interval after typing
+ * stops; it still re-confirms the write against the authoritative paragraph read
+ * before touching the document. Conflicting edits stop the loop.
  */
+const COMMIT_IMMEDIATELY = true;
 export function useAutoSync({
 	active,
 	intervalMs = 500,
@@ -56,7 +57,8 @@ export function useAutoSync({
 			busyRef.current = true;
 			let stop = false;
 			try {
-				const result = await api.autoSync(pendingRef.current ?? "");
+				const commit = COMMIT_IMMEDIATELY ? "*" : (pendingRef.current ?? "");
+				const result = await api.autoSync(commit);
 				if (cancelled) return;
 
 				if (result.status === "conflicts") {

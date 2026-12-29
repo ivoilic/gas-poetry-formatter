@@ -361,6 +361,17 @@ check(
 check(textAt("3:1") === "Auto-sync source line", "auto-sync copied the line");
 check(context.autoSync("").status === "idle", "auto-sync is idle when clean");
 
+edit("5:14", "Immediate commit line");
+const immediate = context.autoSync("*");
+check(
+	immediate.status === "applied" && immediate.applied === 1,
+	"immediate commit applies on the first poll",
+);
+check(
+	textAt("6:1") === "Immediate commit line",
+	"immediate commit copied the line",
+);
+
 edit("2:14", "Auto version A");
 edit("3:1", "Auto version B");
 check(

@@ -487,9 +487,10 @@ second. The server
 reads only constrained slots, analyzes against the baseline, and returns:
 
 - `idle` — no change;
-- `pending` — a change exists but the caller has not yet seen this fingerprint
-  twice (debounce: at a 0.5 s cadence a change lands ~1 s after typing stops, so
-  nothing is written mid-keystroke);
+- `pending` — only used by the two-poll debounce; the shipped client sends the
+  `"*"` sentinel and commits on the first detection instead (a change lands
+  ~0.5 s after typing stops). The authoritative paragraph read still re-confirms
+  the write before it happens;
 - `applied` — the caller sent the fingerprint it saw last poll and the document was
   unchanged, so the linked copies were written inside the script lock;
 - `conflicts` — no writes; the panel shows a review banner and the poll loop stops.

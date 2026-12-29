@@ -308,10 +308,12 @@ function applySync(fingerprint, resolutions) {
 }
 
 /**
- * Polled auto-sync. Applies only when the document has been quiet since the
- * previous poll and there are no conflicts.
+ * Polled auto-format. `commitFingerprint` is normally the fingerprint the caller
+ * saw on the previous poll (two-poll debounce); the sentinel `"*"` means "commit
+ * this detection immediately" (one-poll debounce). Either way the write is
+ * re-confirmed against the authoritative paragraph read first.
  *
- * @param {string} commitFingerprint fingerprint the caller saw last poll
+ * @param {string} commitFingerprint fingerprint the caller saw last poll, or "*"
  * @return {{status: string, applied?: number, conflicts?: number,
  *           fingerprint?: string, changes?: number}}
  */
@@ -341,7 +343,8 @@ function autoSync(commitFingerprint) {
 		if (!preview.autoChanges.length) {
 			return { status: "idle" };
 		}
-		if (commitFingerprint !== preview.fingerprint) {
+		var immediate = commitFingerprint === "*";
+		if (!immediate && commitFingerprint !== preview.fingerprint) {
 			return {
 				status: "pending",
 				fingerprint: preview.fingerprint,

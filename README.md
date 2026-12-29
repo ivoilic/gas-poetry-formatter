@@ -23,10 +23,10 @@ without leaving the document.
 - **Format** — one prominent button at the top of the panel. It checks the linked
   lines and either updates them or shows a preview of the changes.
 - **Auto Format** — a checkbox next to it (on by default). While the panel is open
-  it polls for changes and updates the linked copies without pressing anything. A
-  change is applied only after it stays stable across two polls, so nothing is
-  rewritten mid-keystroke; conflicting edits pause Auto Format and ask you to
-  choose. Auto Format starts once a baseline exists — templates seed one; for a
+  it polls for changes about twice a second and updates the linked copies without
+  pressing anything. A change is applied on the first poll that sees it (roughly
+  0.5 s after you pause), and the write is re-confirmed before it happens;
+  conflicting edits pause Auto Format and ask you to choose. Auto Format starts once a baseline exists — templates seed one; for a
   poem bound from an existing document, press **Format** once.
 - **Bidirectional**: edit any copy of a linked line; the app compares against the
   last run and copies your change to the other copies. Conflicts are surfaced,
