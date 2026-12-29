@@ -1,0 +1,12 @@
+# Ignore these files
+node_modules/
+.oxlintrc.json
+.oxfmtrc.json
+tsconfig.json
+package.json
+package-lock.json
+pnpm-lock.yaml
+.clasp.json
+.claspignore
+README.md
+.git/
