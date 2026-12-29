@@ -28,17 +28,27 @@ The domain owner confirmed `ivoilic.github.io` for Google. If Search Console
 asks for an HTML verification file or meta tag, add it to the repo root and push
 — Pages redeploys automatically.
 
-## 1. Link a standard Google Cloud project
+## 1. Link the standard Google Cloud project — PROJECT READY, LINK MANUAL
 
-The add-on currently uses an Apps Script-managed project, which cannot be used
-with the Marketplace SDK.
+Created with the active gcloud account (`ilicivo@gmail.com`):
+
+```
+Project ID:     poetry-formatter-52a89e
+Project number: 70750041154
+Enabled:        script.googleapis.com, appsmarket-component.googleapis.com
+```
+
+Linking the Apps Script project to a Cloud project has no public API, so this one
+click is manual:
 
 1. Open the script editor: `pnpm run open`.
 2. **Project Settings → Google Cloud Platform (GCP) Project → Change project.**
-3. Create/select a standard project, e.g. `poetry-formatter`.
-4. In [Google Cloud Console](https://console.cloud.google.com/) for that project,
-   enable **Apps Script API** (clasp keeps working) and later
-   **Google Workspace Marketplace SDK**.
+3. Enter `poetry-formatter-52a89e` and confirm.
+4. Reload the console: `https://console.cloud.google.com/?project=poetry-formatter-52a89e`
+
+After linking, `clasp push` keeps working (Apps Script API is enabled), and the
+consent screen / Marketplace SDK configuration below apply to this project. The
+existing version/deployment are unchanged.
 
 ## 2. OAuth consent screen
 
