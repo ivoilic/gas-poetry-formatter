@@ -49,8 +49,8 @@ master order (`last` default, `first`).
   are grouped into sonnets of exactly 14 lines. There are no document anchors to
   lose, so editing text never invalidates the structure.
 - Google Docs has no edit trigger, so Auto Format is polling: the open panel calls
-  `apiAutoSync` every few seconds and only reads the linked slots (42 for a heroic
-  crown, 14 for a crown), not the whole poem. If a sonnet is mid-edit and does not
+  `apiAutoSync` about once a second and only reads the linked slots (42 for a
+  heroic crown, 14 for a crown), not the whole poem. If a sonnet is mid-edit and does not
   currently have 14 non-empty lines, polling simply waits.
 - Format configuration and the sync baseline live in the document's
   **properties**, so collaborators see the same history and a copied poem brings

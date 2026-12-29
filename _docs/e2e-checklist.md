@@ -32,7 +32,7 @@ calling the MVP done.
 - [ ] Type real lines over placeholders; preview shows the linking changes only.
 - [ ] Apply: the linked copies match; nothing else changed.
 - [ ] Re-run Format: "Everything is already formatted".
-- [ ] Auto Format on: edit one linked copy, wait ~10 s without pressing anything —
+- [ ] Auto Format on: edit one linked copy, wait ~3 s without pressing anything —
       the other copies update and the panel shows "Auto-formatted N lines".
 - [ ] Auto Format does not write while you keep typing (fingerprint changes each poll).
 - [ ] Conflicting edits stop Auto Format, show the conflict banner, and Review opens

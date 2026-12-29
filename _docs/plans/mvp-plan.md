@@ -482,12 +482,14 @@ another.
 
 ### 5.4 Auto Format
 
-Docs has no edit trigger, so the open panel polls `apiAutoSync` (4 s). The server
+Docs has no edit trigger, so the open panel polls `apiAutoSync` about once a
+second. The server
 reads only constrained slots, analyzes against the baseline, and returns:
 
 - `idle` — no change;
 - `pending` — a change exists but the caller has not yet seen this fingerprint
-  twice (debounce, so nothing is written mid-keystroke);
+  twice (debounce: at a 1 s cadence a change lands ~2 s after typing stops, so
+  nothing is written mid-keystroke);
 - `applied` — the caller sent the fingerprint it saw last poll and the document was
   unchanged, so the linked copies were written inside the script lock;
 - `conflicts` — no writes; the panel shows a review banner and the poll loop stops.
@@ -557,7 +559,7 @@ loading → empty → template cards
    the structure summary, a state badge, and the actions: Refresh and **New poem**
    (document icon), which starts over in this document with the destructive
    confirmation described above.
-2. **Format row**: directly under the header while a document is bound — a big
+2. **Format row**: directly under the header while a document is bound — the
    **Format** button (opens the preview) and an **Auto Format** checkbox beside
    it, plus the last auto-format result and conflict/paused banners. Polling is
    described in §5.4.
