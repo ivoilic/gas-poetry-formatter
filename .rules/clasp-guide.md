@@ -1,76 +1,85 @@
-# clasp + Vite 開発ガイドライン（container-bound）
+# clasp + Vite Development Guide (container-bound)
 
-このプロジェクトは **ドキュメントにバインドされた Apps Script** です。
-`doGet` も Web アプリデプロイも使いません。メニュー → ダイアログで UI を出します。
+This project is a **document-bound Apps Script**. It has no `doGet` and no web app
+deployment; the UI is opened from a menu item as a dialog.
 
 - Source: https://developers.google.com/apps-script/guides/bound
 - Source: https://github.com/google/clasp/blob/master/README.md#create
 
-## 初回セットアップ 【MUST】
+## First-time setup [MUST]
 
-1. clasp にログイン:
+1. Log in to clasp:
+
    ```bash
    pnpm exec clasp login
    ```
-2. Poems を書く Google ドキュメントを用意し、そのドキュメントにスクリプトを
-   バインドする。次のどちらか:
+
+2. Prepare the Google Doc that will hold the poems and bind a script project to
+   it, either:
+
    ```bash
    pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"
    ```
-   またはドキュメントの **Extensions → Apps Script** でプロジェクトを作成し、
-   スクリプト ID をコピーして:
+
+   or open **Extensions → Apps Script** in the document, copy the script ID, and
+   run:
+
    ```bash
    pnpm exec clasp clone-script <scriptId>
    ```
-3. `.clasp.json` の `rootDir` が `dist` であることを確認する。
 
-> `.clasp.json` は `.gitignore` 済み。コミットしないこと。
-> `clasp create-script` はスタンドアロンのプロジェクトを作るので、必ず
-> `--parentId` を指定する。
+3. Confirm that `.clasp.json` has `rootDir` set to `dist`.
 
-## 開発サイクル 【MUST】
+> `.clasp.json` is gitignored. Do not commit it.
+> `clasp create-script` creates a standalone project, so `--parentId` is
+> required to bind it to a document.
 
-1. **コードの修正**: ブラウザ側は `src/web/`、Apps Script 側は `src/gas/`。
-2. **セルフテスト**:
+## Development cycle [MUST]
+
+1. **Edit code**: browser code lives in `src/web/`, Apps Script code in
+   `src/gas/`.
+2. **Self-tests**:
    ```bash
    pnpm run test:gas
    ```
-3. **ビルド + 同期 (Push)**:
+   (`pnpm test` runs all four suites.)
+3. **Build + push**:
    ```bash
    pnpm run push
    ```
-   `pnpm run build` が `dist/`（`index.html` + 全 `.gs`）を生成し、
-   `clasp push --force` が実行されます。
-4. **動作確認**: ドキュメントを再読み込みし、`Poetry Formatter` メニューから
-   ダイアログを開く。初回は認可プロンプトが出ます。
+   `pnpm run build` produces `dist/` (`index.html` plus every `.gs` file), then
+   `clasp push --force` runs.
+4. **Verify**: reload the document, open the `Poetry Formatter` menu, and open
+   the dialog. The first run shows the authorization prompt.
 
-## デプロイについて
+## About deployment
 
-- バインドスクリプトの UI は **プロジェクトから直接配信** されるため、
-  バージョン作成やデプロイは不要です。`clasp push` がそのまま反映されます。
-- `clasp deploy` / `clasp list-deployments` は Editor Add-on 公開時のみ必要
-  （MVP 対象外）。
+- A bound UI is served **straight from the project**, so creating a version or a
+  deployment is unnecessary; `clasp push` is live for the owner.
+- `clasp deploy` / `clasp list-deployments` are only needed to publish an Editor
+  Add-on (post-MVP).
 
-## 開発上の注意点 【SHOULD】
+## Development notes [SHOULD]
 
-- **アクセス権限**: スクリプトはドキュメントの権限を継承する。編集権を持つ人は
-  コードも閲覧・実行できる。秘密情報を置かないこと。閲覧のみのユーザーは
-  実行できるが書き込みは失敗する（`READ_ONLY_ACCESS`）。
-- **`webapp` ブロックを追加しない**。スコープは `documents.currentonly` と
-  `script.container.ui` のみ。
-- **サーバー関数**: `onOpen` / `openFormatter` / `api*` はトップレベル関数とし、
-  `export` しない。`src/gas/` 内では ESM import/export を使わない。
-- **HTML の配信**: `HtmlService.createHtmlOutputFromFile("index")` は push 後の
-  `dist/index.html` を参照する（ソースは `src/web/index.html`）。
-- **ダイアログサイズ**: `setWidth(780).setHeight(640)`。Docs はこれを初期サイズと
-  して尊重する。必要なら `google.script.host.setWidth/setHeight` で変更する。
-- **新しいドキュメント**: バインドスクリプトはコピーに付いてくるので、
-  File → Make a copy で新しい詩を始める（アプリの "New poem" リンク）。
-- **依存関係**: npm パッケージは GAS ランタイムでは動きません。GAS ライブラリか
-  Web 側 CDN を使う。
+- **Access**: the script inherits the document's permissions. Anyone with edit
+  access can view and run the code, so keep secrets out of it. View-only users
+  can run it, but writes fail with `READ_ONLY_ACCESS`.
+- **Do not add a `webapp` block.** Scopes stay at `documents.currentonly` and
+  `script.container.ui`.
+- **Server functions**: `onOpen`, `openFormatter`, and `api*` are top-level
+  functions without `export`. Do not use ESM imports or exports inside
+  `src/gas/`.
+- **HTML delivery**: `HtmlService.createHtmlOutputFromFile("index")` serves the
+  pushed `dist/index.html` (source: `src/web/index.html`).
+- **Dialog size**: `setWidth(780).setHeight(640)`; Docs honors this as the
+  initial size. Use `google.script.host.setWidth/setHeight` to resize.
+- **New poem**: a bound script travels with a copy of the document, so use
+  File → Make a copy (the app's "New poem" link) to start another poem.
+- **Dependencies**: npm packages do not run in the Apps Script runtime. Use GAS
+  libraries or a CDN on the web side.
 
-## 便利なコマンド
+## Useful commands
 
-- `pnpm exec clasp open-script`: GAS エディタを開く
-- `pnpm exec clasp logs --watch`: 実行ログをリアルタイム確認
-- `pnpm exec clasp status`: push 対象ファイルの確認
+- `pnpm exec clasp open-script`: open the Apps Script editor
+- `pnpm exec clasp logs --watch`: tail execution logs
+- `pnpm exec clasp status`: list files that would be pushed

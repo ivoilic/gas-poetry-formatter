@@ -5,113 +5,128 @@ applyTo: "**/*.{ts,js,gs,html}"
 
 # Readable Code Guidelines
 
-> 「コードは他の人が最短時間で理解できるように書かなければならない」
+> "Code should be written so that another person can understand it in the
+> shortest possible time."
 
-## 1. 命名 (Naming)
+## 1. Naming
 
-### 具体的な名前を選ぶ
+### Choose specific names
 
-- `get` の代わりに、状況に応じて `fetch`, `retrieve`, `calculate`, `extract` などを使用する。
-- `size` よりも `height`, `num_nodes`, `memory_bytes` など、何の種類か明確にする。
+- Instead of `get`, use `fetch`, `retrieve`, `calculate`, or `extract` as the
+  situation warrants.
+- Prefer `height`, `num_nodes`, or `memory_bytes` over `size`, so the kind of
+  value is obvious.
 
-### 汎用的な名前を避ける
+### Avoid generic names
 
-- `tmp`, `data`, `item`, `value` などの名前は、それが何を表しているか具体化する。
-  - _例外: スコープが数行以内で、一時的であることが自明な場合は `tmp` を使っても良い。_
-- ループ変数 `i`, `j`, `k` の代わりに、`user_index`, `column_idx` など、多重ループ時でも混同しない名前を検討する。
+- Replace `tmp`, `data`, `item`, and `value` with names that describe what they
+  hold.
+  - _Exception: `tmp` is fine when the scope is a few lines and its temporary
+    nature is obvious._
+- Instead of loop variables `i`, `j`, `k`, consider `user_index` or
+  `column_idx` so nested loops cannot be confused.
 
-### 属性を追加する
+### Add attributes
 
-- 時間やデータ量などの数値には単位を付ける (`timeout_ms`, `max_kb`, `delay_seconds`)。
-- 危険なデータや加工前のデータにはプレフィックスを付ける (`untrusted_input`, `raw_html`)。
+- Put units on numeric values: `timeout_ms`, `max_kb`, `delay_seconds`.
+- Prefix dangerous or unprocessed data: `untrusted_input`, `raw_html`.
 
-### ブール値の命名
+### Naming booleans
 
-- `is`, `has`, `can`, `should` を使い、真偽が明確な名前にする。
-- 否定的な名前 (`is_not_authenticated`) よりも肯定的な名前 (`is_authenticated`) を優先する。
+- Use `is`, `has`, `can`, or `should` so the truth value is unambiguous.
+- Prefer positive names (`is_authenticated`) over negative ones
+  (`is_not_authenticated`).
 
-## 2. 制御フロー (Simplifying Control Flow)
+## 2. Control flow
 
-### 条件式の並び
+### Ordering conditions
 
-- 変化する値（調査対象）を左に、変化しない値（比較対象）を右に置く。
-  - `if (length >= 10)` は良いが、 `if (10 <= length)` は避ける。
+- Put the changing value under investigation on the left and the fixed value on
+  the right: `if (length >= 10)` is good; `if (10 <= length)` is not.
 
-### if/else の並び
+### Ordering if/else branches
 
-- 肯定的なケースを先に書く。
-- 単純なケースを先に書く。
-- 興味深く、目立つケースを先に書く。
+- Put the positive case first.
+- Put the simpler case first.
+- Put the more interesting or prominent case first.
 
-### ガード節 (Early Return)
+### Guard clauses (early return)
 
-- 関数のネストを深くしないために、異常系やエッジケースは関数の先頭で `return` させる。
-- 「正常系が常にインデントの最も浅い位置にある」状態を維持する。
+- Return early for errors and edge cases so functions stay shallow.
+- Keep the normal path at the lowest indentation level.
 
-### 三項演算子の使い所
+### Conditional operator
 
-- 行が短く、単純な代入にのみ使用する。複雑な論理には `if/else` を使う。
+- Use it only for short, simple assignments. Use `if/else` for anything complex.
 
-## 3. 式の分割 (Breaking Down Expressions)
+## 3. Breaking down expressions
 
-### 説明変数
+### Explaining variables
 
-- 複雑な条件式や計算式には、その意味を説明する変数を導入する。
+- Introduce a variable that names the meaning of a complex condition or
+  calculation.
+
   ```typescript
-  const is_admin = user.role === 'ADMIN';
+  const is_admin = user.role === "ADMIN";
   const has_expired = subscription.end_date < Date.now();
-  if (is_admin || !has_expired) { ... }
+  if (is_admin || !has_expired) {
+  	// ...
+  }
   ```
 
-### 要約変数
+### Summary variables
 
-- 大きなデータ構造から特定の値を抽出して使い回す場合、短い名前の変数に代入する。
+- When a specific value from a large data structure is used repeatedly, assign it
+  to a short, well-named variable.
 
-### ド・モルガンの法則
+### De Morgan's laws
 
-- `!(a && b)` は `(!a || !b)` と等価。より直感的な方に整理する。
+- `!(a && b)` is equivalent to `(!a || !b)`. Use the more intuitive form.
 
-## 4. 変数とスコープ (Variables and Scope)
+## 4. Variables and scope
 
-### スコープを縮める
+### Keep scope small
 
-- 変数の有効範囲はできるだけ小さく保つ。
-- グローバル変数は原則禁止。クラスやモジュールのプライベート変数を検討する。
+- Give variables the smallest possible lifetime.
+- Global variables are prohibited in principle. Prefer module or class private
+  state.
 
-### 変数は一度だけ書き込む (Immutable)
+### Write a variable once (immutable)
 
-- 変数への代入回数が多いほど、追跡が困難になる。可能な限り `const` を使い、一度だけ値を設定するようにする。
+- The more times a variable is assigned, the harder it is to follow. Prefer
+  `const` and assign once.
 
-## 5. コメント (Writing Better Comments)
+## 5. Comments
 
-### コードからわかることは書かない
+### Do not comment what the code already says
 
-- 「何をしているか」ではなく「なぜそうしたか（Why）」や「どのように使うべきか」を優先する。
-- 悪いコードをコメントで取り繕うのではなく、コード自体を修正する。
+- Explain **why** rather than what, and how the code is meant to be used.
+- Fix the code instead of covering it up with comments.
 
-### 自分の考えを記録する
+### Record your reasoning
 
-- 「なぜこのアルゴリズムを選んだか」
-- 「この定数 720 は 24時間 * 30分 を意味している」
-- 「ここを修正するときの注意点」
+- "Why this algorithm?"
+- "This constant 720 means 24 hours × 30 minutes."
+- "Watch out for this when changing that."
 
-### 監督のコメンタリー / 欠陥の記録
+### Supervisory commentary / defect markers
 
-- `// TODO:` あとでやる
-- `// FIXME:` 既知の不具合がある
-- `// HACK:` 綺麗ではないが、動くための妥協
-- `// XXX:` 危険！大きな問題がある
+- `// TODO:` do this later
+- `// FIXME:` known defect
+- `// HACK:` a compromise that works but is not clean
+- `// XXX:` dangerous, a serious problem
 
-## 6. 美しさ (Aesthetics)
+## 6. Aesthetics
 
-### 段落分け
+### Paragraphing
 
-- 関連するコードをブロックにまとめ、論理的な区切りに空行を入れる。
+- Group related code into blocks and use blank lines at logical boundaries.
 
-### 縦の整列
+### Vertical alignment
 
-- 似たような代入文やパラメータが並ぶ場合、構造を揃えて一目で差分がわかるようにする。
+- When similar assignments or parameters line up, keep the structure aligned so a
+  diff is readable at a glance.
 
-### 一貫性
+### Consistency
 
-- プロジェクト全体で、同じような処理には同じ命名規則、同じ構造を適用する。
+- Apply the same naming and structure for similar work across the project.

@@ -1,38 +1,40 @@
 # Project Overview — Poetry Formatter
 
-Google Docs にバインドした Apps Script + React ダイアログで、Crown of Sonnets /
-Heroic Crown of Sonnets のリンク行を同期するアプリ。
+A document-bound Apps Script app with a React dialog that keeps the linked lines
+of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 
-## 技術スタック
+## Tech stack
 
 | Category | Technology                                              |
 | -------- | ------------------------------------------------------- |
 | Runtime  | Google Apps Script (V8), container-bound                |
 | UI       | React 19 + Vite 8, Tailwind CSS v4, shadcn/ui (Base UI) |
 | Tooling  | clasp 3, Oxlint, Oxfmt, pnpm                            |
-| Tests    | `src/gas/selftest.gs` + `scripts/run-selftest.mjs`      |
+| Tests    | Node harnesses + vitest (machine and dialog)            |
 
-## ディレクトリ構造
+## Directory structure
 
-- `src/web/`: ダイアログ UI（`.tsx`, `.css`, `index.html`）
-- `src/gas/`: Apps Script 側（`.gs`, `appsscript.json`）。ESM 禁止
-- `dist/`: ビルド成果物（clasp 同期対象、disposable）
-- `scripts/`: セルフテスト用 Node ハーネス
-- `_docs/`: プランと手動テストチェックリスト
+- `src/web/`: dialog UI (`.tsx`, `.css`, `index.html`)
+- `src/gas/`: Apps Script sources (`.gs`, `appsscript.json`); no ESM
+- `dist/`: build output, pushed by clasp (disposable)
+- `scripts/`: Node harnesses for the self-tests and fixtures
+- `tests/fixtures/`: public-domain poem fixtures
+- `_docs/`: plan and manual test checklist
 
-## 主要な設計
+## Key design decisions
 
-- 行の同一性は **ドキュメントのパース結果** から決まる。テンプレートは必須ではない
-- 名前付きレンジ `pf:v1:line:*` はパース結果をキャッシュするだけ
-- 設定と同期ベースラインはドキュメントプロパティ（共有・コピーに追随）
-- 双方向同期。競合はプレビューで明示的に解決する
+- Line identity comes from **parsing the document**; a template is not required
+- Named ranges (`pf:v1:line:*`) only cache the parsed structure
+- Config and the sync baseline live in document properties (shared, copied)
+- Sync is bidirectional; conflicts are resolved explicitly in the preview
+- The dialog flow is an XState machine with injected side effects
 
-## ガイドライン参照
+## Guideline index
 
-| Topic               | File                      |
-| ------------------- | ------------------------- |
-| clasp 操作          | `.rules/clasp-guide.md`   |
-| TypeScript 開発基準 | `.rules/typescript.md`    |
-| コードスタイル      | `.rules/readable-code.md` |
-| コードレビュー      | `.rules/styleguide.md`    |
-| MVP プラン          | `_docs/plans/mvp-plan.md` |
+| Topic                | File                      |
+| -------------------- | ------------------------- |
+| clasp workflow       | `.rules/clasp-guide.md`   |
+| TypeScript standards | `.rules/typescript.md`    |
+| Code style           | `.rules/readable-code.md` |
+| Code review          | `.rules/styleguide.md`    |
+| MVP plan             | `_docs/plans/mvp-plan.md` |

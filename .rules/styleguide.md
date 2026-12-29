@@ -1,109 +1,107 @@
 # Universal Code Review Guidelines
 
-> Geminiの標準レビュー（正確性・効率性・保守性・セキュリティ）を補完する、
-> 言語・フレームワーク非依存のコードレビュー原則
+> Language- and framework-independent review principles that complement the
+> standard review dimensions (correctness, efficiency, maintainability,
+> security).
 >
-> 基盤: リーダブルコード + クリーンコード + SOLID原則
+> Foundation: The Art of Readable Code + Clean Code + SOLID.
 
 ---
 
-## 📢 レビューコメントの言語設定
+## Review comment language
 
-**すべてのコードレビューコメントは日本語で記述してください。**
+**Write all code review comments in US English.**
 
-- 指摘内容は具体的で分かりやすい日本語で説明する
-- 改善提案には「なぜそうすべきか」の理由を含める
-- コード例は英語のままでOK（変数名・関数名）
-- 技術用語は適切に日本語化（例: "magic number" → "マジックナンバー"）
+- Be specific and easy to understand.
+- Include the reason ("why") in every improvement suggestion.
+- Code examples stay in English (identifier names, keywords).
+- Keep technical terms as-is rather than translating them into regional jargon.
 
-**コメント例:**
+**Example:**
 
 ```
-❌ 悪い例:
+❌ Bad:
 This function has too many responsibilities. Consider splitting it.
 
-✅ 良い例:
-この関数は複数の責任を持っています。単一責任原則に従い、
-バリデーション・データベース更新・メール送信をそれぞれ別の関数に分割することを推奨します。
+✅ Good:
+This function has several responsibilities. Following the single-responsibility
+principle, split validation, the database update, and the email send into
+separate functions.
 ```
 
 ---
 
-## 🔴 Security First (CRITICAL)
+## Security first (CRITICAL)
 
-【重要度: CRITICAL】
-
-### ❌ 絶対に指摘すべき問題
+### Problems that must always be raised
 
 ```
-❌ 悪い例:
-const API_KEY = "sk-1234567890abcdef"; // ハードコード
-const query = `SELECT * FROM users WHERE id = ${userId}`; // SQLインジェクション
+❌ Bad:
+const API_KEY = "sk-1234567890abcdef"; // hard-coded
+const query = `SELECT * FROM users WHERE id = ${userId}`; // SQL injection
 ```
 
 ```
-✅ 良い例:
-const API_KEY = process.env.API_KEY; // 環境変数
-const query = db.prepare("SELECT * FROM users WHERE id = ?").bind(userId); // パラメータ化
+✅ Good:
+const API_KEY = process.env.API_KEY; // environment variable
+const query = db.prepare("SELECT * FROM users WHERE id = ?").bind(userId); // parameterized
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- APIキー、パスワード、トークンのハードコード
-- 未検証のユーザー入力（SQLインジェクション、XSS）
-- エラーメッセージでの内部情報漏洩（スタックトレース、ファイルパス）
-- 認証・認可のバイパス可能性
+- Hard-coded API keys, passwords, or tokens
+- Unvalidated user input (SQL injection, XSS)
+- Internal details leaked in error messages (stack traces, file paths)
+- Possible authentication or authorization bypasses
 
 ---
 
-## 🟡 Readability & Clean Code (HIGH)
+## Readability and clean code (HIGH)
 
-【重要度: HIGH】
-
-### 1. 意図を伝える命名
+### 1. Names that convey intent
 
 ```
-❌ 悪い例:
-const d = new Date(); // dって何？
-const tmp = data.filter(x => x.active); // tmpは一時変数？
-function proc(x) { ... } // procって何をする？
+❌ Bad:
+const d = new Date(); // what is d?
+const tmp = data.filter(x => x.active); // is tmp temporary?
+function proc(x) { ... } // what does proc do?
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 const currentDate = new Date();
 const activeUsers = data.filter(user => user.active);
 function calculateTotalPrice(items) { ... }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 変数名が意図を表現しているか
-- 1文字変数（ループカウンタ以外）
-- 省略しすぎた名前（`calc`, `proc`, `tmp`）
-- 型情報を名前に含める必要性（`userArray` → `users`）
+- Do variable names express intent?
+- Single-character variables outside loop counters
+- Overly abbreviated names (`calc`, `proc`, `tmp`)
+- Type information smuggled into names (`userArray` → `users`)
 
-### 2. 関数は小さく、1つのことだけ
+### 2. Small functions that do one thing
 
 ```
-❌ 悪い例:
+❌ Bad:
 function handleUserData(user) {
-  // バリデーション
+  // validation
   if (!user.email) throw new Error("email required");
 
-  // データベース更新
+  // database update
   db.update("users", user);
 
-  // メール送信
+  // email
   sendEmail(user.email, "Welcome!");
 
-  // ログ記録
+  // logging
   logger.info(`User ${user.id} updated`);
 }
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 function handleUserData(user) {
   validateUser(user);
   updateUserInDatabase(user);
@@ -112,22 +110,22 @@ function handleUserData(user) {
 }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 関数が50行を超えている
-- 複数の責任を持っている（単一責任原則違反）
-- 関数名と実装が一致していない
-- 副作用が隠れている（関数名から予測できない変更）
+- Function longer than 50 lines
+- More than one responsibility (single-responsibility violation)
+- Function name does not match the implementation
+- Hidden side effects (changes the name does not predict)
 
-### 3. ネストは浅く
+### 3. Shallow nesting
 
 ```
-❌ 悪い例:
+❌ Bad:
 if (user) {
   if (user.isActive) {
     if (user.hasPermission) {
       if (user.subscription) {
-        // 深すぎる...
+        // too deep...
       }
     }
   }
@@ -135,31 +133,31 @@ if (user) {
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 if (!user) return;
 if (!user.isActive) return;
 if (!user.hasPermission) return;
 if (!user.subscription) return;
 
-// フラットなロジック
+// flat logic
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- ネストが3階層を超えている
-- 早期リターン（ガード節）で改善できる
-- 条件ロジックを関数に抽出できる
+- Nesting deeper than three levels
+- Could be improved with early returns (guard clauses)
+- Conditional logic that could be extracted into a function
 
-### 4. マジックナンバー・マジックストリング
-
-```
-❌ 悪い例:
-if (status === 1) { ... } // 1って何？
-setTimeout(callback, 86400000); // この数字は？
-```
+### 4. Magic numbers and magic strings
 
 ```
-✅ 良い例:
+❌ Bad:
+if (status === 1) { ... } // what is 1?
+setTimeout(callback, 86400000); // what is this number?
+```
+
+```
+✅ Good:
 const STATUS_ACTIVE = 1;
 if (status === STATUS_ACTIVE) { ... }
 
@@ -167,207 +165,203 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 setTimeout(callback, ONE_DAY_MS);
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 意味不明な数値リテラル
-- 複数箇所で使われる定数が定義されていない
-- ビジネスルールが数値として埋め込まれている
+- Numeric literals with no meaning
+- Constants used in several places but never defined
+- Business rules embedded as bare numbers
 
 ---
 
-## 🟡 品質保証（HIGH）
+## Quality assurance (HIGH)
 
-【重要度: HIGH】
+> "Code without tests is legacy code." — Michael Feathers
 
-> "テストのないコードはレガシーコード" - Michael Feathers
-
-### 1. テストの存在と実行
+### 1. Tests exist and run
 
 ```
-❌ 悪い例:
+❌ Bad:
 function calculateDiscount(price, coupon) {
-  return price * (1 - coupon); // テストが存在しない
+  return price * (1 - coupon); // no tests
 }
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 function calculateDiscount(price, coupon) {
-  if (typeof price !== 'number' || typeof coupon !== 'number') {
-    throw new Error('Invalid input');
+  if (typeof price !== "number" || typeof coupon !== "number") {
+    throw new Error("Invalid input");
   }
   return price * (1 - coupon);
 }
 
 // test/calculateDiscount.test.js
-describe('calculateDiscount', () => {
-  it('正常系: 10%割引を正しく計算', () => {
+describe("calculateDiscount", () => {
+  it("happy path: applies a 10% discount", () => {
     expect(calculateDiscount(1000, 0.1)).toBe(900);
   });
 
-  it('境界値: ゼロ価格', () => {
+  it("edge case: zero price", () => {
     expect(calculateDiscount(0, 0.1)).toBe(0);
   });
 
-  it('境界値: クーポンなし', () => {
+  it("edge case: no coupon", () => {
     expect(calculateDiscount(1000, 0)).toBe(1000);
   });
 
-  it('境界値: 100%割引', () => {
+  it("edge case: 100% discount", () => {
     expect(calculateDiscount(1000, 1)).toBe(0);
   });
 
-  it('異常系: 無効な入力', () => {
-    expect(() => calculateDiscount('abc', 0.1)).toThrow();
+  it("error case: invalid input", () => {
+    expect(() => calculateDiscount("abc", 0.1)).toThrow();
   });
 });
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 主要な関数・クラスにユニットテストが存在するか
-- 正常系だけでなく異常系のテストがあるか
-- エッジケース（null、undefined、空配列、境界値）がカバーされているか
-- CI/CDでテストが自動実行されているか
-- コミット前に `pnpm run test:gas` を実行しているか
-- テストが最新のコードに対して通過しているか
+- Unit tests exist for the main functions and classes
+- Error paths are tested, not just the happy path
+- Edge cases (null, undefined, empty arrays, boundaries) are covered
+- Tests run automatically in CI/CD
+- `pnpm run test:gas` (and the other suites) passes before committing
+- Tests pass against the current code
 
-### 2. 実装と仕様の一致
+### 2. Implementation matches the specification
 
 ```
-❌ 悪い例:
-// 要件: ユーザーが18歳以上であることを確認
+❌ Bad:
+// Requirement: confirm the user is 18 or older
 function checkAge(age) {
-  return age > 17; // 境界値が曖昧（17.5歳は？）
+  return age > 17; // boundary is ambiguous (what about 17.5?)
 }
 ```
 
 ```
-✅ 良い例:
-// 受入基準: age >= 18 で true を返す（小数点は切り捨て）
+✅ Good:
+// Acceptance criteria: return true when age >= 18 (fractions truncated)
 function isAdult(age) {
-  if (typeof age !== 'number' || age < 0) {
+  if (typeof age !== "number" || age < 0) {
     return false;
   }
   return Math.floor(age) >= 18;
 }
 
 // test
-it('受入基準: 18歳ちょうどは成人', () => {
+it("acceptance: exactly 18 is an adult", () => {
   expect(isAdult(18)).toBe(true);
 });
 
-it('受入基準: 17.9歳は未成年', () => {
+it("acceptance: 17.9 is not an adult", () => {
   expect(isAdult(17.9)).toBe(false);
 });
 
-it('受入基準: 18.1歳は成人', () => {
+it("acceptance: 18.1 is an adult", () => {
   expect(isAdult(18.1)).toBe(true);
 });
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 要件定義（Issue、仕様書、PRD）と実装が一致しているか
-- 受入基準が明確で検証可能か
-- 境界値の扱いが仕様通りか（以上/超える、以下/未満の区別）
-- 必須機能がすべて実装されているか
-- ビジネスルールが正確にコード化されているか
+- Implementation matches the issue, spec, or PRD
+- Acceptance criteria are explicit and verifiable
+- Boundary handling matches the spec (inclusive vs exclusive)
+- All required behavior is implemented
+- Business rules are encoded accurately
 
-### 3. 境界値と異常系の処理
+### 3. Boundaries and error paths
 
 ```
-❌ 悪い例:
+❌ Bad:
 function getFirstUser(users) {
-  return users[0].name; // usersがnull/空配列でクラッシュ
+  return users[0].name; // crashes on null or an empty array
 }
 
 function divide(a, b) {
-  return a / b; // ゼロ除算でInfinity
+  return a / b; // Infinity on division by zero
 }
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 function getFirstUser(users) {
   if (!Array.isArray(users) || users.length === 0) {
     return null;
   }
-  return users[0]?.name ?? 'Unknown';
+  return users[0]?.name ?? "Unknown";
 }
 
 function divide(a, b) {
-  if (typeof a !== 'number' || typeof b !== 'number') {
-    throw new TypeError('引数は数値である必要があります');
+  if (typeof a !== "number" || typeof b !== "number") {
+    throw new TypeError("Arguments must be numbers");
   }
   if (b === 0) {
-    throw new Error('ゼロ除算はできません');
+    throw new Error("Cannot divide by zero");
   }
   return a / b;
 }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- null/undefined の処理が適切か
-- 空配列・空オブジェクト・空文字列の処理
-- 境界値（0、最大値、最小値、負の数）の処理
-- 型の不一致への対応（防御的プログラミング）
-- ゼロ除算、配列外アクセス、オーバーフローなどの防止
-- 想定外の入力に対するガード節の設置
+- null/undefined handled
+- Empty arrays, objects, and strings handled
+- Boundaries (0, maximum, minimum, negatives) handled
+- Type mismatches handled (defensive programming)
+- Division by zero, out-of-bounds access, and overflow prevented
+- Guard clauses for unexpected input
 
 ---
 
-## 🟢 Best Practices (MEDIUM)
+## Best practices (MEDIUM)
 
-【重要度: MEDIUM】
-
-### 1. コメントの質
+### 1. Comment quality
 
 ```
-❌ 悪いコメント（何をするか）:
-// iを1増やす
+❌ Bad comment (what):
+// increment i
 i++;
 
-// ユーザーをループ
+// loop over users
 for (const user of users) { ... }
 ```
 
 ```
-✅ 良いコメント（なぜそうするか）:
-// APIレート制限対応のため1秒待機
+✅ Good comment (why):
+// Wait one second to stay under the API rate limit
 await sleep(1000);
 
-// レガシーシステムとの互換性のため日付をUTCに変換
+// Convert to UTC for compatibility with the legacy system
 const utcDate = convertToUTC(date);
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- コードを読めばわかることをコメントしている
-- 複雑なロジックに「なぜ」の説明がない
-- コメントアウトされたコードが残っている
-- TODOコメントが放置されている
+- Comments repeat what the code already says
+- Complex logic has no "why" explanation
+- Commented-out code left behind
+- TODO comments left unresolved
 
-### 2. エラーハンドリング
+### 2. Error handling
 
 ```
-❌ 悪い例:
+❌ Bad:
 try {
   await fetchData();
 } catch (e) {
-  console.log(e); // ログ出力だけ
+  console.log(e); // logging only
 }
 
 try {
   await processPayment();
 } catch {
-  // エラー無視
+  // error ignored
 }
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 try {
   await fetchData();
 } catch (error) {
@@ -376,24 +370,24 @@ try {
 }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- エラーを握りつぶしている（catch後に何もしない）
-- エラー情報が失われている（再スロー時）
-- ユーザーに内部エラー詳細を返している
-- 回復可能なエラーと致命的なエラーの区別がない
+- Errors are swallowed (nothing after the catch)
+- Error information is lost when rethrowing
+- Internal error details are returned to users
+- Recoverable and fatal errors are not distinguished
 
-### 3. DRY原則（Don't Repeat Yourself）
+### 3. DRY (Don't Repeat Yourself)
 
 ```
-❌ 悪い例:
+❌ Bad:
 const userEmail = user.email?.toLowerCase().trim();
 const adminEmail = admin.email?.toLowerCase().trim();
 const supportEmail = support.email?.toLowerCase().trim();
 ```
 
 ```
-✅ 良い例:
+✅ Good:
 function normalizeEmail(email) {
   return email?.toLowerCase().trim();
 }
@@ -403,173 +397,168 @@ const adminEmail = normalizeEmail(admin.email);
 const supportEmail = normalizeEmail(support.email);
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- 同じロジックが3回以上出現
-- コピペコード（変数名だけ違う）
-- 抽象化可能なパターンの重複
+- The same logic appears three or more times
+- Copy-pasted code with only the names changed
+- Duplicated patterns that could be abstracted
 
-### 4. 型安全性（型システムがある言語）
-
-```
-❌ 悪い例（TypeScript）:
-function process(data: any) { ... } // anyは型安全性を破壊
-const result = JSON.parse(response) as User; // 無検証の型アサーション
-```
+### 4. Type safety (typed languages)
 
 ```
-✅ 良い例:
+❌ Bad (TypeScript):
+function process(data: any) { ... } // any defeats type safety
+const result = JSON.parse(response) as User; // unchecked assertion
+```
+
+```
+✅ Good:
 function process(data: User) { ... }
 
 function parseUser(response: string): User {
   const parsed = JSON.parse(response);
-  return UserSchema.parse(parsed); // ランタイムバリデーション
+  return UserSchema.parse(parsed); // runtime validation
 }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- `any`型の使用（TypeScript/型付き言語）
-- unknown型、型アサーション（`as`）の乱用
-- 型ガードなしのナローイング
-- ランタイム検証の欠如
-
----
-
-## 🎯 SOLID原則の適用
-
-【重要度: MEDIUM】
-
-### S - 単一責任原則（Single Responsibility）
-
-クラス/関数は1つの責任のみを持つ
-
-### O - 開放閉鎖原則（Open/Closed）
-
-拡張に対して開いていて、修正に対して閉じている
-
-### L - リスコフの置換原則（Liskov Substitution）
-
-派生クラスは基底クラスと置換可能
-
-### I - インターフェース分離原則（Interface Segregation）
-
-使わないメソッドへの依存を強制しない
-
-### D - 依存性逆転原則（Dependency Inversion）
-
-具象ではなく抽象に依存する
-
-**レビューポイント:**
-
-- 巨大なクラス/関数（God Object）
-- ハードコードされた依存関係
-- 継承の誤用（is-a関係でないのに継承）
+- Use of `any` (TypeScript and other typed languages)
+- `unknown` misuse and excessive type assertions (`as`)
+- Narrowing without type guards
+- Missing runtime validation
 
 ---
 
-## 🧪 テスタビリティ
+## Applying SOLID
 
-【重要度: MEDIUM】
+### S — Single Responsibility
+
+A class or function has one reason to change.
+
+### O — Open/Closed
+
+Open for extension, closed for modification.
+
+### L — Liskov Substitution
+
+Derived classes can replace their base class.
+
+### I — Interface Segregation
+
+Do not force dependencies on methods that are not used.
+
+### D — Dependency Inversion
+
+Depend on abstractions, not concretions.
+
+**Review points:**
+
+- God objects (huge classes or functions)
+- Hard-coded dependencies
+- Misused inheritance (inheritance where there is no is-a relationship)
+
+---
+
+## Testability
 
 ```
-❌ テストしにくい例:
+❌ Hard to test:
 function processOrder() {
-  const now = new Date(); // 現在時刻に依存
-  const user = fetchCurrentUser(); // グローバル状態
-  database.save(order); // 外部依存の直接呼び出し
+  const now = new Date(); // depends on the clock
+  const user = fetchCurrentUser(); // global state
+  database.save(order); // direct external dependency
 }
 ```
 
 ```
-✅ テストしやすい例:
+✅ Easy to test:
 function processOrder(order, currentTime, user, database) {
-  // 依存性が外部から注入される
+  // dependencies are injected
   database.save({ ...order, processedAt: currentTime });
 }
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- グローバル状態への依存
-- 時刻・乱数への直接依存
-- ハードコードされた外部サービス呼び出し
-- 副作用が分離されていない
+- Dependency on global state
+- Direct dependency on the clock or randomness
+- Hard-coded external service calls
+- Side effects that are not separated
 
 ---
 
-## ⚡ パフォーマンス（必要な場合のみ）
+## Performance (only when it matters)
 
-【重要度: LOW - ただし計測結果がある場合はHIGH】
-
-**早すぎる最適化は諸悪の根源** - まず動くコード、次に正しいコード、最後に速いコード
+**Premature optimization is the root of all evil.** First make it work, then make
+it right, then make it fast.
 
 ```
-⚠️ 指摘すべき明らかなパフォーマンス問題:
-- ループ内での不要なAPI呼び出し
-- O(n²)以上のアルゴリズム（大量データ処理時）
-- メモリリーク（イベントリスナーの未解放）
-- 不要な再レンダリング（フロントエンド）
+⚠️ Obvious performance problems worth raising:
+- unnecessary API calls inside loops
+- O(n²) or worse when processing large data
+- memory leaks (listeners never removed)
+- unnecessary re-renders (frontend)
 ```
 
-**レビューポイント:**
+**Review points:**
 
-- ループ内でのネットワーク/DB呼び出し
-- 不要な配列コピー・変換のチェーン
-- キャッシュ可能な計算の繰り返し
-- ただし、**計測データなしのパフォーマンス指摘は避ける**
-
----
-
-## 📋 レビューチェックリスト
-
-コードレビュー時にこの順序で確認：
-
-### 1️⃣ セキュリティ（最優先）
-
-- [ ] シークレット漏洩なし
-- [ ] 入力検証あり
-- [ ] エラー情報漏洩なし
-
-### 2️⃣ 可読性
-
-- [ ] 意図が伝わる命名
-- [ ] 適切な関数サイズ
-- [ ] 浅いネスト
-
-### 3️⃣ 品質保証
-
-- [ ] テストが存在し、通過している
-- [ ] 実装が仕様・受入基準と一致
-- [ ] 境界値・異常系が処理されている
-
-### 4️⃣ 保守性
-
-- [ ] 単一責任
-- [ ] DRY原則
-- [ ] 適切なエラーハンドリング
-
-### 5️⃣ その他品質
-
-- [ ] 型安全性（該当言語）
-- [ ] テスタビリティ
-- [ ] ドキュメント
+- Network or database calls inside loops
+- Needless array copies or transformation chains
+- Repeated computation that could be cached
+- **Avoid performance claims without measurements.**
 
 ---
 
-## 🎓 参考文献
+## Review checklist
 
-- **リーダブルコード** - Dustin Boswell, Trevor Foucher
-- **Clean Code** - Robert C. Martin
-- **リファクタリング** - Martin Fowler
-- **OWASP Top 10** - https://owasp.org/www-project-top-ten/
+Check in this order during a review:
+
+### 1️⃣ Security (top priority)
+
+- [ ] No secret leakage
+- [ ] Input is validated
+- [ ] No internal information leaked in errors
+
+### 2️⃣ Readability
+
+- [ ] Names convey intent
+- [ ] Functions are the right size
+- [ ] Nesting is shallow
+
+### 3️⃣ Quality assurance
+
+- [ ] Tests exist and pass
+- [ ] Implementation matches the spec and acceptance criteria
+- [ ] Boundaries and error paths are handled
+
+### 4️⃣ Maintainability
+
+- [ ] Single responsibility
+- [ ] DRY
+- [ ] Error handling is appropriate
+
+### 5️⃣ Other quality
+
+- [ ] Type safety (where applicable)
+- [ ] Testability
+- [ ] Documentation
 
 ---
 
-## 💡 レビューの心構え
+## References
 
-1. **理解しやすさ > 賢さ** - clever code より clear code
-2. **コードは書く時間より読む時間が長い** - 読み手に優しく
-3. **ボーイスカウトルール** - 来た時よりきれいに
-4. **早すぎる最適化は悪** - まず動作、次に正確性、最後に速度
-5. **完璧を求めすぎない** - 改善は継続的に
+- **The Art of Readable Code** — Dustin Boswell, Trevor Foucher
+- **Clean Code** — Robert C. Martin
+- **Refactoring** — Martin Fowler
+- **OWASP Top 10** — https://owasp.org/www-project-top-ten/
+
+---
+
+## Review mindset
+
+1. **Clarity over cleverness** — clear code beats clever code
+2. **Code is read more than it is written** — be kind to the reader
+3. **Boy scout rule** — leave it cleaner than you found it
+4. **Premature optimization is harmful** — working, correct, then fast
+5. **Do not demand perfection** — improve continuously

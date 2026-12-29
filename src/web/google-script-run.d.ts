@@ -1,9 +1,8 @@
 /**
- * `google.script.run` の型定義。
+ * Type definitions for `google.script.run`.
  *
- * GAS の `HtmlService` はブラウザに `google.script.run` を注入する。
- * サーバー側（`src/gas/main.gs`）で公開された関数を呼び出せる。
- * ここでは呼び出し関数を個別に宣言し、`google.script.run` の型を付与する。
+ * Apps Script's HtmlService injects `google.script.run` into the page so the
+ * dialog can call top-level server functions exposed from `src/gas/`.
  */
 type ScriptRunner = {
 	withSuccessHandler(handler: (value: unknown) => void): ScriptRunner;
