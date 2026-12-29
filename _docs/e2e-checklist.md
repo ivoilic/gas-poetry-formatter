@@ -71,8 +71,10 @@ calling the MVP done.
 - [ ] View-only doc: the panel opens, sync fails with `READ_ONLY_ACCESS`.
 - [ ] Preview, then edit the doc in another window, then apply → `STALE`.
 - [ ] 20-sonnet crown template creation completes and is timed (< 40 s).
-- [ ] File → Make a copy: the add-on menu is still present (account-wide), the
-      config/baseline travel with the copy, and the first sync behaves sanely.
+- [ ] New poem on a written document: destructive warning appears, Create stays
+      disabled until the checkbox is ticked, Cancel returns to the poem, and
+      confirming replaces the document in place with a fresh template and
+      baseline.
 
 ## Distribution
 

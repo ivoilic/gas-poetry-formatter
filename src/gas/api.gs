@@ -78,11 +78,12 @@ function apiBindStructure(format, options, fingerprint) {
  * @param {string} format
  * @param {number} sonnets
  * @param {object} options
+ * @param {boolean} replaceExisting
  * @return {object}
  */
-function apiCreateTemplate(format, sonnets, options) {
+function apiCreateTemplate(format, sonnets, options, replaceExisting) {
 	return apiCall_(function () {
-		return createTemplate(format, sonnets, options);
+		return createTemplate(format, sonnets, options, replaceExisting === true);
 	});
 }
 

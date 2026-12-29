@@ -1,6 +1,7 @@
-import { Crown, Sparkles } from "lucide-react";
+import { Crown, FileText, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -22,6 +23,8 @@ const layoutOptions: Array<{ value: StanzaLayout; label: string }> = [
 
 type TemplateChoicesProps = {
 	busy: boolean;
+	replace?: boolean;
+	onCancel?: () => void;
 	onCreate: (
 		format: FormatId,
 		sonnets: number,
@@ -29,15 +32,42 @@ type TemplateChoicesProps = {
 	) => void;
 };
 
-export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
+export function TemplateChoices({
+	busy,
+	replace = false,
+	onCancel,
+	onCreate,
+}: TemplateChoicesProps) {
 	const [crownCount, setCrownCount] = useState(7);
 	const [heroicCount, setHeroicCount] = useState(15);
 	const [crownLayout, setCrownLayout] = useState<StanzaLayout>("4/4/4/2");
 	const [heroicLayout, setHeroicLayout] = useState<StanzaLayout>("4/4/4/2");
 	const [master, setMaster] = useState<MasterOrder>("last");
+	const [confirmed, setConfirmed] = useState(false);
+	const blocked = replace && !confirmed;
 
 	return (
 		<div className="flex flex-col gap-2">
+			{replace ? (
+				<Alert variant="destructive" className="px-2 py-1.5">
+					<TriangleAlert aria-hidden />
+					<AlertTitle className="text-xs">
+						Starting a new poem replaces this document
+					</AlertTitle>
+					<AlertDescription className="text-xs">
+						The current structure, text, and sync history are discarded.
+						<label className="mt-1 flex cursor-pointer items-start gap-2 text-xs">
+							<input
+								type="checkbox"
+								checked={confirmed}
+								onChange={(event) => setConfirmed(event.target.checked)}
+								className="mt-0.5 cursor-pointer"
+							/>
+							<span>Replace the current document content</span>
+						</label>
+					</AlertDescription>
+				</Alert>
+			) : null}
 			<Card size="sm">
 				<CardHeader>
 					<CardTitle className="flex items-center gap-2">
@@ -72,12 +102,12 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 					<Button
 						className="w-full"
 						size="sm"
-						disabled={busy || crownCount < 2 || crownCount > 20}
+						disabled={busy || blocked || crownCount < 2 || crownCount > 20}
 						onClick={() =>
 							onCreate("crown", crownCount, { stanzas: crownLayout })
 						}
 					>
-						<Sparkles data-icon="inline-start" aria-hidden />
+						<FileText data-icon="inline-start" aria-hidden />
 						Create Crown template
 					</Button>
 				</CardFooter>
@@ -147,7 +177,7 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 					<Button
 						className="w-full"
 						size="sm"
-						disabled={busy || heroicCount < 3 || heroicCount > 15}
+						disabled={busy || blocked || heroicCount < 3 || heroicCount > 15}
 						onClick={() =>
 							onCreate("heroic", heroicCount, {
 								stanzas: heroicLayout,
@@ -155,11 +185,22 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 							})
 						}
 					>
-						<Sparkles data-icon="inline-start" aria-hidden />
+						<FileText data-icon="inline-start" aria-hidden />
 						Create Heroic template
 					</Button>
 				</CardFooter>
 			</Card>
+			{replace ? (
+				<Button
+					variant="ghost"
+					size="sm"
+					className="self-start"
+					onClick={onCancel}
+					disabled={busy}
+				>
+					Cancel
+				</Button>
+			) : null}
 		</div>
 	);
 }

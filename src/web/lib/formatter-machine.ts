@@ -20,6 +20,7 @@ export type FormatterApi = {
 		format: FormatId,
 		sonnets: number,
 		options: { stanzas: StanzaLayout; master?: MasterOrder },
+		replaceExisting: boolean,
 	) => Promise<{ slotsCreated: number }>;
 	detectStructure: () => Promise<StructureDetection>;
 	bindStructure: (
@@ -40,6 +41,7 @@ type TemplateDraft = {
 	format: FormatId;
 	sonnets: number;
 	options: { stanzas: StanzaLayout; master?: MasterOrder };
+	replaceExisting: boolean;
 };
 
 type BindDraft = {
@@ -61,6 +63,8 @@ export type FormatterContext = {
 
 export type FormatterEvent =
 	| { type: "REFRESH" }
+	| { type: "NEW_POEM" }
+	| { type: "CANCEL_NEW_POEM" }
 	| { type: "RETRY" }
 	| { type: "DISMISS_ERROR" }
 	| {
@@ -141,6 +145,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 			empty: {
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
 					CREATE_TEMPLATE: {
 						target: "creatingTemplate",
 						actions: assign({
@@ -150,6 +155,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 								format: event.format,
 								sonnets: event.sonnets,
 								options: event.options,
+								replaceExisting: false,
 							}),
 						}),
 					},
@@ -163,6 +169,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 							input.format,
 							input.sonnets,
 							input.options,
+							input.replaceExisting,
 						),
 					),
 					input: ({ context }) => context.draft as TemplateDraft,
@@ -185,6 +192,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 			parsed: {
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
 					CONFIRM_STRUCTURE: {
 						target: "binding",
 						actions: assign({
@@ -233,6 +241,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 				initial: "idle",
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
 				},
 				states: {
 					idle: {
@@ -328,6 +337,7 @@ export function createFormatterMachine(dependency: FormatterApi) {
 			drift: {
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
 					REPAIR: {
 						target: "repairing",
 						actions: assign({ notice: null }),
@@ -357,12 +367,35 @@ export function createFormatterMachine(dependency: FormatterApi) {
 			unsupported: {
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
+				},
+			},
+
+			// Starting over in the same document: choose a format, then replace.
+			newPoem: {
+				on: {
+					REFRESH: { target: "loading", actions: assign({ notice: null }) },
+					CANCEL_NEW_POEM: { target: "routing" },
+					CREATE_TEMPLATE: {
+						target: "creatingTemplate",
+						actions: assign({
+							notice: null,
+							draft: ({ event }) => ({
+								kind: "template" as const,
+								format: event.format,
+								sonnets: event.sonnets,
+								options: event.options,
+								replaceExisting: true,
+							}),
+						}),
+					},
 				},
 			},
 
 			failed: {
 				on: {
 					RETRY: { target: "loading", actions: assign({ notice: null }) },
+					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
 					DISMISS_ERROR: [
 						{
 							guard: ({ context }) => context.doc !== null,

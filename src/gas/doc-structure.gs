@@ -128,17 +128,23 @@ function merge(a, b) {
 }
 
 /**
- * Render a template into an empty document and bind it.
+ * Render a template into the document and bind it.
+ *
+ * `replaceExisting` is the explicit "new poem in this document" path: it
+ * discards the current structure (named ranges, config, baseline, body) after
+ * the UI has confirmed the replacement. Without it, templates are only allowed
+ * in an empty document.
  *
  * @param {string} format
  * @param {number} sonnets
  * @param {object} options
+ * @param {boolean} replaceExisting
  * @return {object}
  */
-function createTemplate(format, sonnets, options) {
+function createTemplate(format, sonnets, options, replaceExisting) {
 	return withScriptLock(function () {
 		var doc = activeDocument();
-		if (detectState().state !== "empty") {
+		if (!replaceExisting && detectState().state !== "empty") {
 			throw apiError_(
 				"NOT_EMPTY",
 				"This document already has content. Templates are only created in an empty document.",
@@ -146,6 +152,12 @@ function createTemplate(format, sonnets, options) {
 		}
 
 		var config = normalizeFormatOptions(format, sonnets, options);
+
+		if (replaceExisting) {
+			removeBoundRanges(doc);
+			clearBaseline();
+		}
+
 		var body = doc.getBody();
 		body.clear();
 

@@ -270,15 +270,16 @@ public publishing, post-MVP).
 
 ### Distribution and "new poem"
 
-- Bound scripts inherit the container's access list: editors can see and run the
-  code, view-only users can run it but not edit it. **Copies of the doc carry a
-  copy of the script**, so File → Make a copy is the new-poem path; the app links
-  to `https://docs.google.com/document/d/<id>/copy` so one click opens the Docs
-  copy flow.
-- MVP supports one poem structure per document. Wide distribution as an Editor
-  Add-on distribution is now the shipped model (installed test deployment).
-- The code is visible to anyone with edit access to the doc. Acceptable here, but
-  no secrets belong in the project.
+- The add-on is installed once per account and appears in every document; the
+  earlier copy-the-document path is no longer required.
+- **"New poem" starts over in the current document.** The panel switches to the
+  template chooser with a destructive warning, and a checkbox must be ticked
+  before "Create template" is enabled. Confirming calls
+  `createTemplate(..., replaceExisting = true)`, which removes the old named
+  ranges, config, and baseline, clears the body, renders the chosen template, and
+  seeds a fresh baseline. The document itself is never replaced with a copy.
+- One poem structure per document.
+- The script project is private to its owners; no secrets belong in it.
 
 ### Consequences for the rest of this plan
 
@@ -540,8 +541,10 @@ loading → empty → template cards
         → unsupported → guidance
 ```
 
-1. **Header**: doc title (from `apiGetDocState`), state badge, and a "New poem"
-   link to `https://docs.google.com/document/d/<id>/copy`.
+1. **Header**: no document title (the panel already belongs to the doc) — just
+   the structure summary, a state badge, and the actions: Refresh, Rebuild (when
+   drifted), and **New poem** (document icon), which starts over in this document
+   with the destructive confirmation described above.
 2. **Empty doc**: two cards — "Crown of Sonnets" and "Heroic Crown of Sonnets" —
    each with a **sonnet count control** (defaults 7 / 15, stepper + reset,
    warnings from §2.4), a **stanza layout select** (§2.5, default `4/4/4/2`),
@@ -710,8 +713,9 @@ Docs loop.
   → **hand-written doc** with `Sonnet 1…N` headings confirms and syncs → doc
   separated only by blank lines confirms and syncs → doc with title + epigraph
   parses without swallowing the title → prose doc reports unsupported →
-  `READ_ONLY_ACCESS` on a view-only doc → File → Make a copy still offers the
-  menu and starts clean.
+  `READ_ONLY_ACCESS` on a view-only doc → **New poem** shows the destructive
+  warning, requires the checkbox, and replaces the document in place (old ranges,
+  config, and baseline gone; new baseline seeded).
 
 ## 11. Risks
 
@@ -733,6 +737,7 @@ Docs loop.
 | Bound model limits distribution                              | Medium (product)       | MVP shares/copies the doc (script travels with it); Editor Add-on is the post-MVP path                                        |
 | Script code visible to every doc editor                      | Low                    | No secrets in the project; documented in README                                                                               |
 | Sidebar too narrow for tables                                | Medium (UX)            | Fixed 300 px: stacked rows instead of tables, compact 10 px line map, one-column cards                                        |
+| "New poem" is destructive                                    | High                   | Destructive alert + required checkbox in the panel; `replaceExisting` is only sent after that explicit confirmation           |
 
 ## 12. Post-MVP backlog
 

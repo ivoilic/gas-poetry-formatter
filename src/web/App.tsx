@@ -53,8 +53,12 @@ export default function App() {
 				<DocHeader
 					doc={doc}
 					busy={busy}
+					showNewPoem={
+						!snapshot.matches("empty") && !snapshot.matches("newPoem")
+					}
 					onRefresh={() => send({ type: "REFRESH" })}
 					onRepair={() => send({ type: "REPAIR" })}
+					onNewPoem={() => send({ type: "NEW_POEM" })}
 				/>
 			) : null}
 
@@ -100,9 +104,11 @@ export default function App() {
 				<p className="text-sm text-muted-foreground">Reading document…</p>
 			) : null}
 
-			{snapshot.matches("empty") ? (
+			{snapshot.matches("empty") || snapshot.matches("newPoem") ? (
 				<TemplateChoices
 					busy={busy}
+					replace={snapshot.matches("newPoem")}
+					onCancel={() => send({ type: "CANCEL_NEW_POEM" })}
 					onCreate={(format, sonnets, options) =>
 						send({ type: "CREATE_TEMPLATE", format, sonnets, options })
 					}

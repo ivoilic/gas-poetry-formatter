@@ -154,12 +154,54 @@ describe("formatter machine", () => {
 		});
 
 		const snapshot = await waitFor(actor, (s) => s.matches("bound"));
-		expect(api.createTemplate).toHaveBeenCalledWith("crown", 7, {
-			stanzas: "4/4/4/2",
-		});
+		expect(api.createTemplate).toHaveBeenCalledWith(
+			"crown",
+			7,
+			{ stanzas: "4/4/4/2" },
+			false,
+		);
 		expect(getDocState).toHaveBeenCalledTimes(2);
 		expect(snapshot.context.notice).toContain("98 lines");
 		expect(actor.getSnapshot().context.error).toBeNull();
+	});
+
+	it("starts a new poem in the current document after confirmation", async () => {
+		const { api } = makeApi({
+			docStates: [documentIn("bound"), documentIn("bound")],
+		});
+		const actor = start(api);
+		await waitFor(actor, (s) => s.matches({ bound: "idle" }));
+
+		actor.send({ type: "NEW_POEM" });
+		await waitFor(actor, (s) => s.matches("newPoem"));
+
+		actor.send({
+			type: "CREATE_TEMPLATE",
+			format: "heroic",
+			sonnets: 15,
+			options: { stanzas: "8/6", master: "first" },
+		});
+		await waitFor(actor, (s) => s.matches({ bound: "idle" }));
+
+		expect(api.createTemplate).toHaveBeenCalledWith(
+			"heroic",
+			15,
+			{ stanzas: "8/6", master: "first" },
+			true,
+		);
+	});
+
+	it("cancels a new poem without writing", async () => {
+		const { api } = makeApi({ docStates: [documentIn("bound")] });
+		const actor = start(api);
+		await waitFor(actor, (s) => s.matches({ bound: "idle" }));
+
+		actor.send({ type: "NEW_POEM" });
+		await waitFor(actor, (s) => s.matches("newPoem"));
+		actor.send({ type: "CANCEL_NEW_POEM" });
+		await waitFor(actor, (s) => s.matches({ bound: "idle" }));
+
+		expect(api.createTemplate).not.toHaveBeenCalled();
 	});
 
 	it("binds a confirmed structure for an arbitrary document", async () => {

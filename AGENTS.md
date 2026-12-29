@@ -72,6 +72,9 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
   migration.
 - Keep `onOpen`, `onInstall`, `openFormatter`, and `api*` functions top-level
   without `export`.
+- `createTemplate(..., replaceExisting = true)` is the only destructive path. It
+  must never be reachable without the panel's explicit replace confirmation, and
+  it must remove the old named ranges, config, and baseline before rendering.
 - UI copy is **US English**. The copy is a product surface, not a translation
   layer.
 

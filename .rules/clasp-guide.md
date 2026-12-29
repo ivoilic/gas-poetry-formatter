@@ -76,9 +76,10 @@ Extensions submenu.
 - **Sidebar size**: editor add-on sidebars are a fixed ~300 px wide, and
   `setWidth`/`setHeight` have no effect. Design for a narrow column and scroll
   inside it; do not add wide tables.
-- **New poem**: the add-on is installed account-wide, so simply create a document
-  or use File → Make a copy; the app's "New poem" link opens Docs' copy flow.
-  Per-document configuration travels with copies.
+- **New poem**: starts over in the current document. The panel shows a
+  destructive warning and requires an explicit checkbox before it calls
+  `createTemplate(..., replaceExisting = true)`; the add-on is installed
+  account-wide, so no copy of the document is needed.
 - **Dependencies**: npm packages do not run in the Apps Script runtime. Use GAS
   libraries or a CDN on the web side.
 

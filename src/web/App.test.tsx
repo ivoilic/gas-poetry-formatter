@@ -63,6 +63,21 @@ describe("App with the mock server", () => {
 		expect(screen.getByText("Check again")).toBeTruthy();
 	});
 
+	it("starts a new poem in the same document after confirmation", async () => {
+		await renderApp("bound");
+		fireEvent.click(await screen.findByText("New poem"));
+		expect(
+			await screen.findByText("Starting a new poem replaces this document"),
+		).toBeTruthy();
+		const create = screen.getByRole("button", {
+			name: "Create Crown template",
+		}) as HTMLButtonElement;
+		expect(create.disabled).toBe(true);
+		fireEvent.click(screen.getByRole("checkbox"));
+		expect(create.disabled).toBe(false);
+		expect(screen.getByText("Cancel")).toBeTruthy();
+	});
+
 	it("shows conflicts and blocks apply until resolved", async () => {
 		await renderApp("conflict");
 		fireEvent.click(await screen.findByText("Preview sync"));
