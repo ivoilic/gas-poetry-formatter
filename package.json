@@ -14,7 +14,9 @@
 		"lint:fix": "oxlint --fix .",
 		"format": "oxfmt",
 		"fmt:check": "oxfmt --check .",
-		"test:gas": "node scripts/run-selftest.mjs"
+		"test:gas": "node scripts/run-selftest.mjs",
+		"test:smoke": "node scripts/integration-smoke.mjs",
+		"test": "pnpm run test:gas && pnpm run test:smoke"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.6.0",

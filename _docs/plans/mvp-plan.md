@@ -455,6 +455,10 @@ first member of each group wins), writes the other members, and stores the
 baseline. Preview flags this as `baseline: "initialized"` so the user is not
 surprised by overwrites.
 
+Template creation is the exception: it seeds the baseline with the placeholder
+texts, so the first preview is empty and no placeholder is ever copied over
+another.
+
 ### 5.4 Safety
 
 - Preview → apply with a **fingerprint** (MD5 of slot texts + range IDs): a doc
@@ -654,8 +658,12 @@ Docs loop.
 - Baseline store has its own self-test with a >9 KB fixture to exercise chunking,
   plus a >64 KB fixture expecting the explicit quota error, and a shrink case
   that must delete surplus chunks.
+- `scripts/integration-smoke.mjs` drives the server functions against a fake
+  document object model: template render → bind → preview → apply, bidirectional
+  propagation, conflict resolution, stale fingerprints, heroic master links, ring
+  closure, arbitrary-doc binding, and drift. It runs in `pnpm test`.
 - Optional `vitest` for pure web utils (envelope unwrapping, change-list
-  formatting, mock fixtures) — cheap, no GAS needed. Add `pnpm test`.
+  formatting, mock fixtures) — cheap, no GAS needed.
 - Manual E2E checklist (`_docs/e2e-checklist.md`), required before sign-off:
   reload doc → menu present → empty doc → template (standard 7, 4/4/4/2) → type
   lines → sync → verify links → edit the **second** copy of a linked line and

@@ -152,6 +152,7 @@ function createTemplate(format, sonnets, options) {
 
 		var layout = STANZA_LAYOUTS[config.stanzas];
 		var slots = {};
+		var texts = {};
 		var heads = {};
 		var def = formatDef(config.format);
 
@@ -168,8 +169,10 @@ function createTemplate(format, sonnets, options) {
 			heads[String(s)] = heading;
 
 			for (var l = 1; l <= LINES_PER_SONNET; l++) {
-				var paragraph = body.appendParagraph(placeholder(s, l));
+				var text = placeholder(s, l);
+				var paragraph = body.appendParagraph(text);
 				slots[slotKey(s, l)] = paragraph;
+				texts[slotKey(s, l)] = text;
 				if (endsStanza(l, layout)) {
 					body.appendParagraph("");
 				}
@@ -178,7 +181,9 @@ function createTemplate(format, sonnets, options) {
 
 		bindRanges(doc, slots, heads);
 		writeConfig(config);
-		clearBaseline();
+		// Placeholders become the baseline so the first sync is a no-op instead of
+		// copying one placeholder over another.
+		saveBaseline(texts);
 
 		return {
 			format: config.format,
