@@ -124,3 +124,35 @@ verification"):
 - Keep the test deployment for your own development; it and the public listing
   can coexist.
 - Users install once and then use **Extensions → Poetry Formatter** in any doc.
+
+## Review status
+
+**Submitted for review.** While it is pending:
+
+- Track the listing in **Marketplace SDK → App configuration / Store listing**
+  (status shows Draft/In review/Published).
+- OAuth verification has its own status in **Google Auth platform → Verification
+  centre**; approval there is what clears the "Unverified" scope badge.
+- Google sends decisions to the support email and the project owner's address.
+  Check spam.
+
+### If the reviewer asks for changes
+
+Common bounces for this app:
+
+- screenshots that do not show the add-on inside Google Docs (the dev captures
+  are placeholders — replace them with real sidebar-in-Docs screenshots);
+- scope mismatch between the Marketplace SDK form, the manifest, and the consent
+  screen's Data access page;
+- privacy policy/terms/homepage unreachable without login (they are public now);
+- missing demo video (OAuth verification).
+
+After a change, re-submit and mention the previous review ID.
+
+### After approval
+
+- The "Unverified" badge clears and the listing can be published.
+- Later code changes require a **new version + deployment**; update the version
+  number in the Marketplace SDK config (editor add-ons use the numeric version)
+  and the deployment if the add-on is ever switched to a Workspace add-on.
+- Do not delete version 2 until the listing points at a newer version.
