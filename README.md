@@ -33,6 +33,9 @@ without leaving the document.
   never guessed.
 - **Preview before writing** stays available: the Format preview lists every line
   that will change and lets you confirm.
+- **Colour-coded links**: in the line grid, lines that must match share one colour
+  (hover a linked box to highlight its partners), and every box shows that line's
+  character count.
 
 Options that vary between valid forms are inputs, with sensible defaults:
 sonnet count, stanza layout (`4/4/4/2` default, `8/6`, `4/4/3/3`, continuous), and

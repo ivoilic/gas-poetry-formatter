@@ -1,4 +1,5 @@
 import { Link2 } from "lucide-react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import type { Slot } from "@/lib/types";
@@ -14,16 +15,32 @@ type StructureMapProps = {
 	counts?: number[][];
 };
 
+/**
+ * A stable, well-separated hue per link group (golden-angle stepping), so the
+ * same line in different sonnets shares one colour and nothing else does.
+ */
+function groupColor(index: number) {
+	const hue = Math.round((index * 137.508) % 360);
+	return {
+		backgroundColor: `hsl(${hue} 78% 88%)`,
+		borderColor: `hsl(${hue} 55% 55%)`,
+	};
+}
+
 export function StructureMap({
 	groups,
 	sonnetCount,
 	format,
 	counts,
 }: StructureMapProps) {
+	const [activeGroup, setActiveGroup] = useState<string | null>(null);
+
 	const bySlot = new Map<string, LinkGroup>();
-	for (const group of groups) {
-		for (const member of group.members) {
-			bySlot.set(key(member), group);
+	const groupIndex = new Map<string, number>();
+	for (let i = 0; i < groups.length; i++) {
+		groupIndex.set(groups[i].key, i);
+		for (const member of groups[i].members) {
+			bySlot.set(key(member), groups[i]);
 		}
 	}
 
@@ -33,27 +50,33 @@ export function StructureMap({
 		for (let line = 1; line <= linesPerSonnet; line++) {
 			const group = bySlot.get(key({ sonnet, line }));
 			const count = counts?.[sonnet - 1]?.[line - 1] ?? 0;
+			const isActive = group && group.key === activeGroup;
+			const isDimmed = group && activeGroup !== null && !isActive;
+			const partners = group
+				? group.members
+						.filter(
+							(member) => member.sonnet !== sonnet || member.line !== line,
+						)
+						.map((member) => `sonnet ${member.sonnet} line ${member.line}`)
+						.join(", ")
+				: "";
 			cells.push(
 				<span
 					key={line}
 					title={
-						(group
-							? `Linked with ${group.members
-									.filter(
-										(member) =>
-											member.sonnet !== sonnet || member.line !== line,
-									)
-									.map(
-										(member) => `sonnet ${member.sonnet} line ${member.line}`,
-									)
-									.join(", ")}. `
-							: "") + `${count} characters`
-					}
-					className={
 						group
-							? "inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border border-primary/60 bg-primary/15 text-[7px] leading-none tabular-nums"
-							: "inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border border-border/60 bg-muted/40 text-[7px] leading-none tabular-nums"
+							? `Linked with ${partners}. ${count} characters`
+							: `${count} characters`
 					}
+					onMouseEnter={group ? () => setActiveGroup(group.key) : undefined}
+					onMouseLeave={group ? () => setActiveGroup(null) : undefined}
+					style={group ? groupColor(groupIndex.get(group.key) ?? 0) : undefined}
+					className={[
+						"inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border text-[7px] leading-none tabular-nums transition-opacity",
+						group ? "text-foreground" : "border-border/60 bg-muted/40",
+						isActive ? "ring-2 ring-foreground/50 ring-offset-1" : "",
+						isDimmed ? "opacity-35" : "",
+					].join(" ")}
 				>
 					{count}
 				</span>,
@@ -85,8 +108,8 @@ export function StructureMap({
 			<div className="rounded-lg border bg-card p-1.5">
 				<div className="flex flex-col gap-1">{rows}</div>
 				<p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
-					Filled squares are linked. Every copy stays editable; syncing copies
-					your change to the others.
+					Each box shows the line&apos;s character count. Linked lines share a
+					colour; hover one to highlight its partners.
 				</p>
 			</div>
 		</section>

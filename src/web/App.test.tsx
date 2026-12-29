@@ -51,6 +51,19 @@ describe("App with the mock server", () => {
 		expect(screen.getByText("Auto Format")).toBeTruthy();
 	});
 
+	it("gives each linked group its own colour", async () => {
+		const view = await renderApp("bound");
+		await screen.findByText("Linked lines");
+		const linked = Array.from(
+			view.container.querySelectorAll<HTMLElement>("span[style]"),
+		);
+		expect(linked.length).toBe(14);
+		const colors = new Set(
+			linked.map((element) => element.style.backgroundColor),
+		);
+		expect(colors.size).toBe(7);
+	});
+
 	it("explains a broken structure instead of offering format", async () => {
 		await renderApp("drift");
 		expect(await screen.findByText("Changed")).toBeTruthy();
