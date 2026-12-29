@@ -53,7 +53,7 @@ export function StructureConfirm({
 					{options.map((option) => (
 						<label
 							key={`${option.format}-${option.master ?? "none"}-${option.sonnets}`}
-							className="flex items-start gap-2 text-xs"
+							className="flex cursor-pointer items-start gap-2 text-xs"
 						>
 							<input
 								type="radio"
@@ -61,7 +61,7 @@ export function StructureConfirm({
 								value={option.format}
 								checked={format === option.format}
 								onChange={() => setFormat(option.format)}
-								className="mt-0.5"
+								className="mt-0.5 cursor-pointer"
 							/>
 							<span>
 								{option.label ??
@@ -84,7 +84,7 @@ export function StructureConfirm({
 				{selected?.format === "heroic" ? (
 					<fieldset className="flex flex-col gap-1">
 						<legend className="mb-1 text-xs font-medium">Master lines</legend>
-						<label className="flex items-center gap-2 text-xs">
+						<label className="flex cursor-pointer items-center gap-2 text-xs">
 							<input
 								type="radio"
 								name="detected-master"
@@ -94,7 +94,7 @@ export function StructureConfirm({
 							/>
 							Closing lines, in order
 						</label>
-						<label className="flex items-center gap-2 text-xs">
+						<label className="flex cursor-pointer items-center gap-2 text-xs">
 							<input
 								type="radio"
 								name="detected-master"

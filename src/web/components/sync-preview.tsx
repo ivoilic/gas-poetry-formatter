@@ -92,14 +92,14 @@ export function SyncPreviewPanel({
 							return (
 								<label
 									key={slot}
-									className="flex items-start gap-2 py-1 text-xs"
+									className="flex cursor-pointer items-start gap-2 py-1 text-xs"
 								>
 									<input
 										type="radio"
 										name={`conflict-${conflict.groupKey}`}
 										checked={resolutions[conflict.groupKey] === slot}
 										onChange={() => onResolve(conflict.groupKey, slot)}
-										className="mt-0.5"
+										className="mt-0.5 cursor-pointer"
 									/>
 									<span className="min-w-0">
 										<Badge

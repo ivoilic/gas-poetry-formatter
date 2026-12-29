@@ -87,6 +87,9 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - Add shadcn components with `pnpm dlx shadcn@latest add <component>` (Base UI
   primitives). Check that generated imports use `@/lib/utils`, not the registry's
   `cn` package.
+- Interactive primitives must show a pointer cursor: keep `cursor-pointer` on
+  `Button`, `SelectTrigger`, `SelectItem`, and radio items, and add it to native
+  labels/selects you introduce.
 - Run `pnpm test` (web machine/UI, GAS self-tests, integration, poem fixtures),
   `pnpm run lint`, and `pnpm run typecheck` before committing.
 - Do not commit `.clasp.json`, `dist/`, or credentials.

@@ -111,25 +111,25 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 					/>
 					<fieldset className="flex flex-col gap-1">
 						<legend className="mb-1 text-xs font-medium">Master lines</legend>
-						<label className="flex items-start gap-2 text-xs">
+						<label className="flex cursor-pointer items-start gap-2 text-xs">
 							<input
 								type="radio"
 								name="master-order"
 								value="last"
 								checked={master === "last"}
 								onChange={() => setMaster("last")}
-								className="mt-0.5"
+								className="mt-0.5 cursor-pointer"
 							/>
 							<span>Closing lines, in order (poem closes on its opening)</span>
 						</label>
-						<label className="flex items-start gap-2 text-xs">
+						<label className="flex cursor-pointer items-start gap-2 text-xs">
 							<input
 								type="radio"
 								name="master-order"
 								value="first"
 								checked={master === "first"}
 								onChange={() => setMaster("first")}
-								className="mt-0.5"
+								className="mt-0.5 cursor-pointer"
 							/>
 							<span>Opening lines, in order</span>
 						</label>
@@ -229,7 +229,7 @@ function LayoutField({ id, value, onChange }: LayoutFieldProps) {
 				id={id}
 				value={value}
 				onChange={(event) => onChange(event.target.value as StanzaLayout)}
-				className="h-8 w-full rounded-lg border border-input bg-background px-2 text-xs"
+				className="h-8 w-full cursor-pointer rounded-lg border border-input bg-background px-2 text-xs"
 			>
 				{layoutOptions.map((option) => (
 					<option key={option.value} value={option.value}>
