@@ -37,24 +37,23 @@ export function StructureConfirm({
 	const selected = options.find((option) => option.format === format);
 
 	return (
-		<Card>
+		<Card size="sm">
 			<CardHeader>
 				<CardTitle className="flex items-center gap-2">
 					<ScanSearch data-icon="inline-start" aria-hidden />
-					We found {previews.length} sonnets × 14 lines
+					Found {previews.length} sonnets × 14 lines
 				</CardTitle>
-				<CardDescription>
-					Nothing is written until you confirm. Linked lines are chosen from
-					this structure.
+				<CardDescription className="text-xs">
+					Nothing is written until you confirm.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				<fieldset className="flex flex-col gap-1.5">
-					<legend className="mb-1.5 text-xs font-medium">Format</legend>
+			<CardContent className="flex flex-col gap-2">
+				<fieldset className="flex flex-col gap-1">
+					<legend className="mb-1 text-xs font-medium">Format</legend>
 					{options.map((option) => (
 						<label
 							key={`${option.format}-${option.master ?? "none"}-${option.sonnets}`}
-							className="flex items-start gap-2 text-sm"
+							className="flex items-start gap-2 text-xs"
 						>
 							<input
 								type="radio"
@@ -62,7 +61,7 @@ export function StructureConfirm({
 								value={option.format}
 								checked={format === option.format}
 								onChange={() => setFormat(option.format)}
-								className="mt-1"
+								className="mt-0.5"
 							/>
 							<span>
 								{option.label ??
@@ -70,7 +69,10 @@ export function StructureConfirm({
 										? "Heroic crown"
 										: `Crown of ${option.sonnets}`)}
 								{option.format === "heroic" ? (
-									<Badge variant="outline" className="ml-2">
+									<Badge
+										variant="outline"
+										className="ml-1 h-4 px-1 text-[10px]"
+									>
 										master generated
 									</Badge>
 								) : null}
@@ -80,11 +82,9 @@ export function StructureConfirm({
 				</fieldset>
 
 				{selected?.format === "heroic" ? (
-					<fieldset className="flex flex-col gap-1.5">
-						<legend className="mb-1.5 text-xs font-medium">
-							Master sonnet lines
-						</legend>
-						<label className="flex items-center gap-2 text-sm">
+					<fieldset className="flex flex-col gap-1">
+						<legend className="mb-1 text-xs font-medium">Master lines</legend>
+						<label className="flex items-center gap-2 text-xs">
 							<input
 								type="radio"
 								name="detected-master"
@@ -94,7 +94,7 @@ export function StructureConfirm({
 							/>
 							Closing lines, in order
 						</label>
-						<label className="flex items-center gap-2 text-sm">
+						<label className="flex items-center gap-2 text-xs">
 							<input
 								type="radio"
 								name="detected-master"
@@ -107,36 +107,29 @@ export function StructureConfirm({
 					</fieldset>
 				) : null}
 
-				<div className="max-h-56 overflow-auto rounded-lg border">
-					<table className="w-full text-left text-xs">
-						<thead className="sticky top-0 bg-muted">
-							<tr>
-								<th className="px-2 py-1 font-medium">Sonnet</th>
-								<th className="px-2 py-1 font-medium">First line</th>
-								<th className="px-2 py-1 font-medium">Last line</th>
-							</tr>
-						</thead>
-						<tbody>
-							{previews.map((preview) => (
-								<tr key={preview.sonnet} className="border-t">
-									<td className="px-2 py-1 align-top text-muted-foreground">
-										{preview.sonnet}
-									</td>
-									<td className="max-w-40 truncate px-2 py-1 align-top">
-										{preview.firstLine}
-									</td>
-									<td className="max-w-40 truncate px-2 py-1 align-top">
-										{preview.lastLine}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
+				<div className="max-h-48 divide-y overflow-auto rounded-lg border">
+					{previews.map((preview) => (
+						<div key={preview.sonnet} className="px-2 py-1">
+							<span className="text-[10px] text-muted-foreground">
+								Sonnet {preview.sonnet}
+							</span>
+							<div className="truncate text-xs" title={preview.firstLine}>
+								{preview.firstLine}
+							</div>
+							<div
+								className="truncate text-xs text-muted-foreground"
+								title={preview.lastLine}
+							>
+								… {preview.lastLine}
+							</div>
+						</div>
+					))}
 				</div>
 			</CardContent>
 			<CardFooter>
 				<Button
 					className="w-full"
+					size="sm"
 					disabled={busy}
 					onClick={() => onConfirm(format, format === "heroic" ? master : null)}
 				>

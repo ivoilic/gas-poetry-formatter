@@ -4,8 +4,8 @@
 
 Poetry Formatter is a **Google Docs Editor Add-on** that keeps the linked lines
 of a Crown of Sonnets / Heroic Crown of Sonnets in sync inside a Google Doc. It
-adds a `Poetry Formatter` submenu under Extensions that opens a React dialog
-built with Vite, TypeScript, Tailwind CSS, and shadcn/ui (Base UI). Use
+adds a `Poetry Formatter` submenu under Extensions that opens a React sidebar
+panel built with Vite, TypeScript, Tailwind CSS, and shadcn/ui (Base UI). Use
 **pnpm**.
 
 Design and decisions: `_docs/plans/mvp-plan.md`. Manual checklist:
@@ -63,7 +63,7 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Line equality is typographic** (`normalizeLine` in `formats.gs`): case,
   punctuation, and whitespace are ignored so seam variants survive. Do not
   compare lines with `===` in sync or inference paths.
-- **The dialog flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
+- **The panel flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
   Add views/transitions there and render from `snapshot.matches(...)`; do not
   reintroduce ad-hoc `useState` flow flags in `App.tsx`. Side effects go through
   the injected `FormatterApi`.

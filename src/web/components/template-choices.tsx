@@ -16,7 +16,7 @@ import type { FormatId, MasterOrder, StanzaLayout } from "@/lib/types";
 const layoutOptions: Array<{ value: StanzaLayout; label: string }> = [
 	{ value: "4/4/4/2", label: "4 / 4 / 4 / 2 — English" },
 	{ value: "8/6", label: "8 / 6 — Petrarchan" },
-	{ value: "4/4/3/3", label: "4 / 4 / 3 / 3 — Petrarchan tercets" },
+	{ value: "4/4/3/3", label: "4 / 4 / 3 / 3 — tercets" },
 	{ value: "none", label: "Continuous 14 lines" },
 ];
 
@@ -37,19 +37,19 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 	const [master, setMaster] = useState<MasterOrder>("last");
 
 	return (
-		<div className="grid gap-3 md:grid-cols-2">
-			<Card>
+		<div className="flex flex-col gap-2">
+			<Card size="sm">
 				<CardHeader>
 					<CardTitle className="flex items-center gap-2">
 						<Crown data-icon="inline-start" aria-hidden />
 						Crown of Sonnets
 					</CardTitle>
-					<CardDescription>
-						Each sonnet&apos;s last line opens the next. The final line returns
+					<CardDescription className="text-xs">
+						Each sonnet&apos;s last line opens the next; the final line returns
 						to the first.
 					</CardDescription>
 				</CardHeader>
-				<CardContent className="flex flex-col gap-3">
+				<CardContent className="flex flex-col gap-2">
 					<SonnetCountField
 						id="crown-count"
 						label="Sonnets"
@@ -65,12 +65,13 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 						onChange={setCrownLayout}
 					/>
 					<p className="text-xs text-muted-foreground">
-						{crownCount} sonnets × 14 lines · {crownCount} linked lines
+						{crownCount} × 14 lines · {crownCount} links
 					</p>
 				</CardContent>
 				<CardFooter>
 					<Button
 						className="w-full"
+						size="sm"
 						disabled={busy || crownCount < 2 || crownCount > 20}
 						onClick={() =>
 							onCreate("crown", crownCount, { stanzas: crownLayout })
@@ -82,21 +83,21 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 				</CardFooter>
 			</Card>
 
-			<Card>
+			<Card size="sm">
 				<CardHeader>
 					<CardTitle className="flex items-center gap-2">
 						<Crown data-icon="inline-start" aria-hidden />
-						Heroic Crown of Sonnets
+						Heroic Crown
 					</CardTitle>
-					<CardDescription>
-						The first {heroicCount - 1} sonnets chain like a crown. Sonnet{" "}
-						{heroicCount} is generated from their linking lines.
+					<CardDescription className="text-xs">
+						{heroicCount - 1} chained sonnets. Sonnet {heroicCount} is generated
+						from their linking lines.
 					</CardDescription>
 				</CardHeader>
-				<CardContent className="flex flex-col gap-3">
+				<CardContent className="flex flex-col gap-2">
 					<SonnetCountField
 						id="heroic-count"
-						label="Sonnets (including the master)"
+						label="Sonnets (with master)"
 						value={heroicCount}
 						min={3}
 						max={15}
@@ -108,45 +109,44 @@ export function TemplateChoices({ busy, onCreate }: TemplateChoicesProps) {
 						value={heroicLayout}
 						onChange={setHeroicLayout}
 					/>
-					<fieldset className="flex flex-col gap-1.5">
-						<legend className="mb-1.5 text-xs font-medium">
-							Master sonnet lines
-						</legend>
-						<label className="flex items-start gap-2 text-sm">
+					<fieldset className="flex flex-col gap-1">
+						<legend className="mb-1 text-xs font-medium">Master lines</legend>
+						<label className="flex items-start gap-2 text-xs">
 							<input
 								type="radio"
 								name="master-order"
 								value="last"
 								checked={master === "last"}
 								onChange={() => setMaster("last")}
-								className="mt-1"
+								className="mt-0.5"
 							/>
-							<span>Closing lines, in order (poem ends where it began)</span>
+							<span>Closing lines, in order (poem closes on its opening)</span>
 						</label>
-						<label className="flex items-start gap-2 text-sm">
+						<label className="flex items-start gap-2 text-xs">
 							<input
 								type="radio"
 								name="master-order"
 								value="first"
 								checked={master === "first"}
 								onChange={() => setMaster("first")}
-								className="mt-1"
+								className="mt-0.5"
 							/>
 							<span>Opening lines, in order</span>
 						</label>
 					</fieldset>
 					<p className="text-xs text-muted-foreground">
-						{heroicCount} sonnets × 14 lines · {heroicCount - 1} linked lines
+						{heroicCount} × 14 lines · {heroicCount - 1} links
 					</p>
 					{heroicCount - 1 < 14 ? (
 						<p className="text-xs text-amber-600">
-							The master sonnet will have {heroicCount - 1} lines instead of 14.
+							Master will have {heroicCount - 1} lines instead of 14.
 						</p>
 					) : null}
 				</CardContent>
 				<CardFooter>
 					<Button
 						className="w-full"
+						size="sm"
 						disabled={busy || heroicCount < 3 || heroicCount > 15}
 						onClick={() =>
 							onCreate("heroic", heroicCount, {
@@ -184,11 +184,11 @@ function SonnetCountField({
 	onChange,
 }: SonnetCountFieldProps) {
 	return (
-		<div className="flex flex-col gap-1.5">
+		<div className="flex flex-col gap-1">
 			<label htmlFor={id} className="text-xs font-medium">
 				{label}
 			</label>
-			<div className="flex items-center gap-2">
+			<div className="flex items-center gap-1">
 				<Input
 					id={id}
 					type="number"
@@ -197,12 +197,13 @@ function SonnetCountField({
 					step={1}
 					value={value}
 					onChange={(event) => onChange(Number(event.target.value))}
-					className="w-24"
+					className="h-8 w-20"
 				/>
 				<Button
 					type="button"
 					variant="ghost"
 					size="sm"
+					className="h-8 px-2 text-xs"
 					onClick={() => onChange(standard)}
 				>
 					Standard ({standard})
@@ -220,7 +221,7 @@ type LayoutFieldProps = {
 
 function LayoutField({ id, value, onChange }: LayoutFieldProps) {
 	return (
-		<div className="flex flex-col gap-1.5">
+		<div className="flex flex-col gap-1">
 			<label htmlFor={id} className="text-xs font-medium">
 				Stanza layout
 			</label>
@@ -228,7 +229,7 @@ function LayoutField({ id, value, onChange }: LayoutFieldProps) {
 				id={id}
 				value={value}
 				onChange={(event) => onChange(event.target.value as StanzaLayout)}
-				className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
+				className="h-8 w-full rounded-lg border border-input bg-background px-2 text-xs"
 			>
 				{layoutOptions.map((option) => (
 					<option key={option.value} value={option.value}>

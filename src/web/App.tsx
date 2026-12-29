@@ -37,7 +37,7 @@ export default function App() {
 	const reviewing = key === "bound.reviewing" || key === "bound.applying";
 
 	return (
-		<main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-3 p-4 text-sm">
+		<main className="mx-auto flex min-h-svh w-full max-w-[320px] flex-col gap-2 p-3 text-sm">
 			{usingMockServer ? (
 				<Alert>
 					<TriangleAlert aria-hidden />
@@ -121,7 +121,7 @@ export default function App() {
 			) : null}
 
 			{snapshot.matches("unsupported") ? (
-				<Card>
+				<Card size="sm">
 					<CardHeader>
 						<CardTitle className="flex items-center gap-2">
 							<ScanSearch data-icon="inline-start" aria-hidden />

@@ -2,7 +2,7 @@
 
 Status: implemented (pending real-document E2E)
 Last updated: 2025-12-29
-Decided: Editor Add-on + menu/dialog (§3) · bidirectional sync (§5) ·
+Decided: Editor Add-on + menu/sidebar (§3) · bidirectional sync (§5) ·
 user-selectable sonnet counts (§2.4) · stanza layout (§2.5) · arbitrary documents
 (§4.2–4.3) · US English UI
 Source of form rules: https://en.wikipedia.org/wiki/Crown_of_sonnets
@@ -179,7 +179,7 @@ Inputs are only shown where they apply: master order only for heroic, stanza
 layout only when a template is being generated (an existing document keeps its
 own spacing), counts only at creation or confirmation.
 
-## 3. Access & deployment model — menu/dialog (shipped as an Editor Add-on)
+## 3. Access & deployment model — menu + sidebar (shipped as an Editor Add-on)
 
 > **Superseded on distribution (final):** the app ships as a **Google Docs
 > Editor Add-on** — a standalone project with an `addOns.docs` manifest,
@@ -189,7 +189,8 @@ own spacing), counts only at creation or confirmation.
 > binding/deployment mechanics changed: no `--parentId`, no per-document script.
 
 The script is **bound to the poetry document**. It adds a `Poetry Formatter` menu
-whose items open an HTML modal dialog served from the built `dist/index.html`.
+whose items open an HTML sidebar panel served from the built `dist/index.html`.
+The panel stays open while the poet edits the document.
 
 Why this model:
 
@@ -197,7 +198,7 @@ Why this model:
   problem: the script lives inside the document it edits and inherits its access
   list.
 - `DocumentApp.getActiveDocument()` works when invoked from the add-on menu,
-  dialog, or trigger (add-ons execute inside the active document).
+  sidebar, or trigger (add-ons execute inside the active document).
 - No deployment or version pinning: a bound UI is served straight from the
   project, so `clasp push` is live for the owner.
 - The narrow `documents.currentonly` scope is available, which produces a much
@@ -210,10 +211,10 @@ How it runs:
   `DocumentApp.getUi().createAddonMenu(...).addToUi()`, and `onInstall()` calls
   it so the menu exists immediately after installation.
 - `openFormatter()` calls
-  `HtmlService.createHtmlOutputFromFile("index").setWidth(780).setHeight(640)` and
-  `getUi().showModalDialog(html, "Poetry Formatter")`. Docs honors
-  `setWidth`/`setHeight` for dialogs, and `google.script.host.setWidth/setHeight`
-  can resize later, so the UI is designed for a ~780×640 viewport.
+  `HtmlService.createHtmlOutputFromFile("index").setTitle("Poetry Formatter")` and
+  `getUi().showSidebar(html)`. Editor add-on sidebars are a fixed ~300 px wide
+  (`setWidth`/`setHeight` have no effect), so the panel is designed as a narrow,
+  internally scrolling column.
 - No `doGet`, no `webapp` block, no `USER_ACCESSING` decision; the add-on
   manifest declares `addOns.docs`.
 
@@ -245,9 +246,9 @@ no benefit once the script is bound).
 - `documents.currentonly` covers the container doc (named ranges, paragraph
   reads/writes) — it is listed as sufficient for `NamedRange` methods. Fall back
   to `documents` only if a specific call rejects it; verify in Phase 0.
-- `script.container.ui` is required for the menu and the dialog.
+- `script.container.ui` is required for the menu and the sidebar.
 - No `webapp` block. `AGENTS.md`'s "keep `webapp.access: ANYONE`" rule is replaced
-  by "the UI is a bound-script dialog; do not add a web app deployment".
+  by "the UI is an add-on sidebar; do not add a web app deployment".
 - **No Drive scope**: the app never opens or copies files (see below).
 
 ### Bind a script to a doc (dev workflow)
@@ -527,9 +528,10 @@ mirrored in `src/web/lib/types.ts` (GAS cannot import TS).
 
 ## 7. UI
 
-The dialog opens directly on the active document — there is no connect screen.
-Copy is **US English**. Viewport target: **780×640** (set in `openFormatter`,
-resizable via `google.script.host.setWidth/setHeight` if a view needs more room).
+The panel opens directly on the active document — there is no connect screen.
+Copy is **US English**. The viewport is a fixed ~300 px sidebar, so the layout is
+a single narrow column that scrolls internally; no side-by-side cards, no wide
+tables.
 
 ```text
 loading → empty → template cards
@@ -557,7 +559,7 @@ loading → empty → template cards
    visually (no "locked" lines — every linked copy is editable), and the primary
    **Preview sync** button. Count and layout are shown read-only: they are
    properties of the document, not of the view.
-5. **Preview dialog**:
+5. **Preview panel**:
    - auto-resolved changes: `Sonnet 2 · Line 1` will become the text of
      `Sonnet 1 · Line 14`, showing current → next;
    - **conflicts**: one row per group with ≥2 differing edited values, each a
@@ -568,12 +570,12 @@ loading → empty → template cards
 6. **Result**: applied/skipped count, link to the doc, re-preview.
 7. States: loading, view-only (`READ_ONLY_ACCESS`), unsupported structure, stale
    fingerprint ("the doc changed — preview again"), dev-mock banner.
-8. **Dialog constraints**: no full-page layout, no reliance on browser chrome;
-   scroll inside the dialog, keep the primary action above the fold, and confirm
-   that Docs honors 780×640 before designing the preview table around it.
+8. **Sidebar constraints**: ~300 px fixed width; no side-by-side cards, no wide
+   tables (changes render as stacked rows), keep the primary action reachable, and
+   scroll inside the panel.
 
 Components (shadcn/Base UI, added via `pnpm dlx shadcn@latest add …`): `alert`,
-`badge`, `dialog`, `radio-group`, `select`, `separator`, `sonner` (toast),
+`badge`, `alert`, `separator`, plus native selects and radios,
 `spinner` (or `skeleton`), plus existing `button`/`card`/`input`. All copy is
 US English; `data-icon` and `gap-*` conventions per `.rules`.
 
@@ -581,7 +583,7 @@ US English; `data-icon` and `gap-*` conventions per `.rules`.
 
 ```text
 src/gas/
-  main.gs            REWRITE  onOpen menu, openFormatter dialog, api* entry points
+  main.gs            REWRITE  onOpen menu, openFormatter sidebar, api* entry points
   api.gs             NEW      envelope helpers, arg coercion, error codes
   formats.gs         NEW      FORMATS registry, buildGroups(format, opts), slot keys,
                               sonnet-count bounds + validation errors
@@ -605,7 +607,7 @@ src/web/
   lib/mock-server.ts NEW      dev-only fixtures of the active doc (empty / crown /
                               heroic); no rule logic
   components/*       NEW      doc-header, template-choices, structure-confirm,
-                              structure-map, sync-preview-dialog, conflict-resolver,
+                              structure-map, sync-preview-panel, conflict-resolver,
                               status-banner
 vite.config.ts       EDIT     static copy: ../gas/*.gs (glob) instead of main.gs only
 src/web/index.html   EDIT     title → "Poetry Formatter", lang
@@ -639,19 +641,19 @@ New AGENTS.md rules worth writing down explicitly:
 
 | Phase | Work                                                                                                                                                                                                            | Deliverable                                                                     | Est.   |
 | :---- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :----- |
-| 0     | Bind the script to a test doc, manifest scopes, `onOpen` menu + dialog shell, strip demo UI/`getServerTime`, English copy scaffold                                                                              | Menu appears; dialog loads the built React app on the active doc                | 0.3 d  |
+| 0     | Add-on manifest, scopes, `onOpen` menu + sidebar shell, strip demo UI/`getServerTime`, English copy scaffold                                                                                                    | Menu appears; sidebar loads the built React app on the active doc               | 0.3 d  |
 | 1     | `formats.gs` registry + parameterized `buildGroups`, bounds validation, `selftest.gs`                                                                                                                           | Link groups proven by self-tests for both formats and both master modes         | 0.25 d |
 | 2     | `structure-parser.gs` (pure parse, inference, fingerprint) + parser fixtures in `selftest.gs`                                                                                                                   | Parser correctly segments headings/blank-separated docs and infers heroic/crown | 0.6 d  |
 | 3     | `docs-io.gs` + `doc-structure.gs`: template render for any count/layout, range binding, config property, drift detection, diff write, lock                                                                      | Templates can be created; arbitrary docs can be bound, all from the editor      | 1.5 d  |
 | 4     | `sync.gs` + `snapshot-store.gs`: shared baseline, change detection, conflicts                                                                                                                                   | Bidirectional sync works via the editor, including conflict cases               | 0.75 d |
 | 5     | `api.gs` + `main.gs` endpoints + `gas-api.ts`/`types.ts` + `mock-server.ts` fixtures                                                                                                                            | Full API surface; `pnpm run dev` shows all states                               | 0.5 d  |
-| 6     | UI: header, template cards with count/layout/master inputs, structure-confirm screen, structure map, preview + conflict dialog, result/error states                                                             | Usable dialog                                                                   | 2.0 d  |
+| 6     | UI: header, template cards with count/layout/master inputs, structure-confirm screen, structure map, preview + conflict panel, result/error states                                                              | Usable sidebar                                                                  | 2.0 d  |
 | 7     | Bound-script E2E on both formats at standard **and** non-standard counts, arbitrary-doc binding, template-creation timing at the 20-sonnet cap, copy-carries-script check, repair path (P1), README/AGENTS/docs | MVP signed off                                                                  | 0.7 d  |
 
 Total ≈ 6.6 focused dev-days (5–7 calendar days): 4.25 baseline + ~1.0 d for
 bidirectional sync (Q3 = B) + ~0.25 d for selectable counts + ~1.1 d for
 arbitrary-document parsing/binding, with the connect-panel work replaced by
-menu/dialog plumbing.
+menu/sidebar plumbing.
 
 Sequencing rule: phases 1–5 are testable from the bound project's script editor
 via `runSelfTests()` and ad-hoc function calls, so no UI work is blocked on the
@@ -659,13 +661,13 @@ Docs loop.
 
 ## 10. Dev workflow & testing
 
-- `pnpm run dev` renders the dialog UI in a plain browser, where
+- `pnpm run dev` renders the panel UI in a plain browser, where
   `google.script.run` does not exist; `gas-api.ts` switches to `mock-server.ts`
   when `typeof google === "undefined"` and shows a dev banner. The mock is
   deliberately dumb (canned fixtures for the "active" doc) so format rules never
   drift.
 - Fast loop for real GAS: `pnpm run push`, then reload the doc and reopen the menu
-  item. No deployment step, no version — the dialog always serves the pushed
+  item. No deployment step, no version — the sidebar always serves the pushed
   `dist/`.
 - `src/gas/selftest.gs`: `runSelfTests()` checks exact link groups for
   crown/heroic × first/last **across parameterized counts** (crown N = 2, 7, 20;
@@ -695,13 +697,13 @@ Docs loop.
   document object model: template render → bind → preview → apply, bidirectional
   propagation, conflict resolution, stale fingerprints, heroic master links, ring
   closure, arbitrary-doc binding, and drift. It runs in `pnpm test`.
-- `vitest` covers the XState machine transitions and the dialog rendering
+- `vitest` covers the XState machine transitions and the panel rendering
   against the mock server (`test:web`); no GAS needed.
 - Manual E2E checklist (`_docs/e2e-checklist.md`), required before sign-off:
   reload doc → menu present → empty doc → template (standard 7, 4/4/4/2) → type
   lines → sync → verify links → edit the **second** copy of a linked line and
   sync (bidirectional) → edit both copies differently and check the conflict
-  dialog → close crown → reopen dialog → re-sync is a no-op → heroic master
+  panel → close crown → reopen panel → re-sync is a no-op → heroic master
   matches for both master orders → crown with N = 9 and heroic with T = 8
   (partial master warning) → stanza layout 8/6 renders correctly → count bounds
   rejected in UI and server → 20-sonnet template creation completes and is timed
@@ -730,15 +732,15 @@ Docs loop.
 | Duplicate rules between mock and server                      | Low                    | Mock contains no rules                                                                                                        |
 | Bound model limits distribution                              | Medium (product)       | MVP shares/copies the doc (script travels with it); Editor Add-on is the post-MVP path                                        |
 | Script code visible to every doc editor                      | Low                    | No secrets in the project; documented in README                                                                               |
-| Dialog viewport too small for the preview table              | Medium (UX)            | 780×640 target, `host.setWidth/setHeight`, scrollable inner region, verify before building the table out                      |
+| Sidebar too narrow for tables                                | Medium (UX)            | Fixed 300 px: stacked rows instead of tables, compact 10 px line map, one-column cards                                        |
 
 ## 12. Post-MVP backlog
 
 Editor Add-on packaging for distribution to users who do not share the doc;
-sidebar variant (300 px) for a lighter companion to the dialog; master-at-start
+wider dialog variant for large screens; master-at-start
 variation (Wikipedia's alternate placement); resizing an existing template
 (add/remove sonnets in place, re-deriving config and ranges); configurable lines
-per sonnet; automatic sync on open; quick-sync menu item that skips the dialog;
+per sonnet; automatic sync on open; quick-sync menu item that skips the panel;
 page breaks, fonts, justification, indentation presets; other formats (sonnet
 sequence, wreath of wreaths, villanelle); multi-tab; i18n (the UI ships US
 English); export to PDF/text.
@@ -748,13 +750,13 @@ English); export to PDF/text.
 All format/access questions are settled; defaults are recorded in §2.6 and each
 variant is an input in the UI.
 
-1. ~~**Access model**~~ — **Editor Add-on with a menu/dialog** (§3). No web
+1. ~~**Access model**~~ — **Editor Add-on with a menu/sidebar** (§3). No web
    app deployment, no doc-ID plumbing, shared document-property baseline.
 2. ~~**Heroic master order**~~ — **default `last`** (the linking lines in the
    order they appear, Poetry Foundation), with a **radio for first lines**. The
    two are the same fourteen lines rotated, so the choice is presentational (§2).
 3. ~~**Sync direction**~~ — **change-detection bidirectional sync** (§5), with
-   explicit conflict resolution in the preview dialog.
+   explicit conflict resolution in the preview panel.
 4. ~~**Line identity**~~ — **parsed from document content**, then bound to
    invisible named ranges as a cache; arbitrary documents are supported after an
    explicit confirmation step (§4.2–4.3). The template is a convenience, no
@@ -774,7 +776,7 @@ Built and committed. Verified locally with `pnpm test`, `pnpm run lint`,
 `pnpm run typecheck`, and `pnpm run build`.
 
 - Server: formats/groups, parser, binding, config, chunked baseline, sync with
-  conflicts, API envelope, menu + dialog, self-tests.
+  conflicts, API envelope, menu + sidebar, self-tests.
 - Client: typed API client with mock fallback, template cards with all option
   inputs, structure confirmation, linked-line map, sync preview with conflict
   resolution, US English copy.

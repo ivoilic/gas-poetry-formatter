@@ -2,7 +2,8 @@
 
 This project is a **Google Docs Editor Add-on**: a standalone Apps Script project
 with an `addOns.docs` manifest. It has no `doGet`, no web app deployment, and no
-per-document binding; the UI is opened from an Extensions submenu as a dialog.
+per-document binding; the UI opens in the document's right-side panel from an
+Extensions submenu.
 
 - Source: https://developers.google.com/apps-script/guides/bound
 - Source: https://github.com/google/clasp/blob/master/README.md#create
@@ -48,7 +49,7 @@ per-document binding; the UI is opened from an Extensions submenu as a dialog.
 4. **Install once per account**: in the Apps Script editor, **Deploy → Test
    deployments**, open the gear (Select type) and choose **Editor Add-on** (not
    the default "Google Workspace Add-on" — that type is card-based and cannot run
-   this HTML dialog), then **Install** and approve the prompt.
+   this HTML sidebar UI), then **Install** and approve the prompt.
 5. **Verify**: in any document, **Extensions → Poetry Formatter → Open Poetry
    Formatter**.
 
@@ -64,7 +65,7 @@ per-document binding; the UI is opened from an Extensions submenu as a dialog.
 
 - **Access**: each user authorizes the add-on for their own account; it only
   receives the current document scope. A view-only document still opens the
-  dialog, but writes fail with `READ_ONLY_ACCESS`.
+  panel, but writes fail with `READ_ONLY_ACCESS`.
 - **Do not add a `webapp` block.** Scopes stay at `documents.currentonly` and
   `script.container.ui`.
 - **Server functions**: `onOpen`, `openFormatter`, and `api*` are top-level
@@ -72,8 +73,9 @@ per-document binding; the UI is opened from an Extensions submenu as a dialog.
   `src/gas/`.
 - **HTML delivery**: `HtmlService.createHtmlOutputFromFile("index")` serves the
   pushed `dist/index.html` (source: `src/web/index.html`).
-- **Dialog size**: `setWidth(780).setHeight(640)`; Docs honors this as the
-  initial size. Use `google.script.host.setWidth/setHeight` to resize.
+- **Sidebar size**: editor add-on sidebars are a fixed ~300 px wide, and
+  `setWidth`/`setHeight` have no effect. Design for a narrow column and scroll
+  inside it; do not add wide tables.
 - **New poem**: the add-on is installed account-wide, so simply create a document
   or use File → Make a copy; the app's "New poem" link opens Docs' copy flow.
   Per-document configuration travels with copies.

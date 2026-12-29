@@ -3,9 +3,9 @@ import { Link2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Slot } from "@/lib/types";
 
-type LinkGroup = { key: string; members: Slot[] };
-
 const linesPerSonnet = 14;
+
+type LinkGroup = { key: string; members: Slot[] };
 
 type StructureMapProps = {
 	groups: LinkGroup[];
@@ -48,18 +48,20 @@ export function StructureMap({
 					}
 					className={
 						group
-							? "inline-flex size-3.5 items-center justify-center rounded-sm border border-primary/60 bg-primary/15"
-							: "inline-flex size-3.5 items-center justify-center rounded-sm border border-border/60 bg-muted/40"
+							? "inline-flex size-2.5 items-center justify-center rounded-[2px] border border-primary/60 bg-primary/15"
+							: "inline-flex size-2.5 items-center justify-center rounded-[2px] border border-border/60 bg-muted/40"
 					}
 				/>,
 			);
 		}
+		const isMaster = format === "heroic" && sonnet === sonnetCount;
 		rows.push(
-			<div key={sonnet} className="flex items-center gap-2">
-				<span className="w-12 shrink-0 text-right text-xs text-muted-foreground">
-					{format === "heroic" && sonnet === sonnetCount
-						? `#${sonnet} master`
-						: `#${sonnet}`}
+			<div key={sonnet} className="flex items-center gap-1.5">
+				<span
+					className="w-7 shrink-0 text-right text-[10px] leading-none text-muted-foreground"
+					title={isMaster ? "master sonnet" : undefined}
+				>
+					{isMaster ? `${sonnet}*` : `#${sonnet}`}
 				</span>
 				<div className="flex gap-0.5">{cells}</div>
 			</div>,
@@ -67,19 +69,19 @@ export function StructureMap({
 	}
 
 	return (
-		<section className="flex flex-col gap-2">
+		<section className="flex flex-col gap-1.5">
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="text-sm font-medium">Linked lines</h2>
-				<Badge variant="outline" className="gap-1">
+				<h2 className="text-xs font-medium">Linked lines</h2>
+				<Badge variant="outline" className="h-5 gap-1 px-1.5 text-[10px]">
 					<Link2 data-icon="inline-start" aria-hidden />
-					{breadth(bySlot)} linked
+					{bySlot.size}
 				</Badge>
 			</div>
 			<div className="rounded-lg border bg-card p-2">
 				<div className="flex flex-col gap-1">{rows}</div>
-				<p className="mt-2 text-xs text-muted-foreground">
-					Filled squares are linked. Every copy stays editable — syncing copies
-					the text you changed to the other copies.
+				<p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
+					Filled squares are linked. Every copy stays editable; syncing copies
+					your change to the others.
 				</p>
 			</div>
 		</section>
@@ -88,8 +90,4 @@ export function StructureMap({
 
 function key(slot: Slot) {
 	return `${slot.sonnet}:${slot.line}`;
-}
-
-function breadth(bySlot: Map<string, LinkGroup>) {
-	return bySlot.size;
 }

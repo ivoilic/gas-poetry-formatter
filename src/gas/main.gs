@@ -27,14 +27,15 @@ function onInstall(event) {
 }
 
 /**
- * Opens the React dialog against the active document.
+ * Opens the React UI in the document's right-side panel.
+ *
+ * Editor add-on sidebars have a fixed width (300 px); the layout in
+ * `src/web` is designed for that narrow column.
  */
 function openFormatter() {
-	var html = HtmlService.createHtmlOutputFromFile("index")
-		.setWidth(780)
-		.setHeight(640)
-		.setTitle("Poetry Formatter");
-	DocumentApp.getUi().showModalDialog(html, "Poetry Formatter");
+	var html =
+		HtmlService.createHtmlOutputFromFile("index").setTitle("Poetry Formatter");
+	DocumentApp.getUi().showSidebar(html);
 }
 
 /**

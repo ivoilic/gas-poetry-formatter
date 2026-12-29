@@ -21,7 +21,7 @@ describe("App with the mock server", () => {
 	it("offers both templates in an empty document", async () => {
 		await renderApp("empty");
 		expect(await screen.findByText("Crown of Sonnets")).toBeTruthy();
-		expect(screen.getByText("Heroic Crown of Sonnets")).toBeTruthy();
+		expect(screen.getByText("Heroic Crown")).toBeTruthy();
 		expect(screen.getByText("Create Crown template")).toBeTruthy();
 		expect(screen.getByText("Create Heroic template")).toBeTruthy();
 	});
@@ -33,30 +33,26 @@ describe("App with the mock server", () => {
 		expect((counts[0] as HTMLInputElement).value).toBe("7");
 		expect((counts[1] as HTMLInputElement).value).toBe("15");
 		expect(screen.getAllByLabelText("Stanza layout")).toHaveLength(2);
-		expect(
-			screen.getByText(/9 sonnets × 14 lines|7 sonnets × 14 lines/),
-		).toBeTruthy();
+		expect(screen.getByText(/7 × 14 lines · 7 links/)).toBeTruthy();
 	});
 
 	it("asks for confirmation when a structure is detected", async () => {
 		await renderApp("parsed");
-		expect(
-			await screen.findByText("We found 7 sonnets × 14 lines"),
-		).toBeTruthy();
+		expect(await screen.findByText("Found 7 sonnets × 14 lines")).toBeTruthy();
 		expect(screen.getByText("Confirm structure")).toBeTruthy();
-		expect(screen.getByText("First line")).toBeTruthy();
+		expect(screen.getByText("Sonnet 1")).toBeTruthy();
 	});
 
 	it("renders the linked-line map for a bound document", async () => {
 		await renderApp("bound");
 		expect(await screen.findByText("Linked lines")).toBeTruthy();
 		expect(screen.getByText("Preview sync")).toBeTruthy();
-		expect(screen.getByText("Ready to sync")).toBeTruthy();
+		expect(screen.getByText("Ready")).toBeTruthy();
 	});
 
 	it("prompts to rebuild when the structure drifted", async () => {
 		await renderApp("drift");
-		expect(await screen.findByText("Structure changed")).toBeTruthy();
+		expect(await screen.findByText("Changed")).toBeTruthy();
 		expect(screen.getAllByText("Rebuild structure").length).toBeGreaterThan(0);
 		expect(screen.queryByText("Preview sync")).toBeNull();
 	});

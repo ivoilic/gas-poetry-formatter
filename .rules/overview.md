@@ -1,6 +1,6 @@
 # Project Overview — Poetry Formatter
 
-A document-bound Apps Script app with a React dialog that keeps the linked lines
+A Google Docs Editor Add-on with a React sidebar panel that keeps the linked lines
 of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 
 ## Tech stack
@@ -10,11 +10,11 @@ of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 | Runtime  | Google Apps Script (V8), Docs Editor Add-on             |
 | UI       | React 19 + Vite 8, Tailwind CSS v4, shadcn/ui (Base UI) |
 | Tooling  | clasp 3, Oxlint, Oxfmt, pnpm                            |
-| Tests    | Node harnesses + vitest (machine and dialog)            |
+| Tests    | Node harnesses + vitest (machine and panel)             |
 
 ## Directory structure
 
-- `src/web/`: dialog UI (`.tsx`, `.css`, `index.html`)
+- `src/web/`: sidebar UI (`.tsx`, `.css`, `index.html`)
 - `src/gas/`: Apps Script sources (`.gs`, `appsscript.json`); no ESM
 - `dist/`: build output, pushed by clasp (disposable)
 - `scripts/`: Node harnesses for the self-tests and fixtures
@@ -27,7 +27,7 @@ of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 - Named ranges (`pf:v1:line:*`) only cache the parsed structure
 - Config and the sync baseline live in document properties (shared, copied)
 - Sync is bidirectional; conflicts are resolved explicitly in the preview
-- The dialog flow is an XState machine with injected side effects
+- The panel flow is an XState machine with injected side effects
 
 ## Guideline index
 

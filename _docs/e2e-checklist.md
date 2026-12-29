@@ -67,7 +67,7 @@ calling the MVP done.
 
 ## Safety and edges
 
-- [ ] View-only doc: dialog opens, sync fails with `READ_ONLY_ACCESS`.
+- [ ] View-only doc: the panel opens, sync fails with `READ_ONLY_ACCESS`.
 - [ ] Preview, then edit the doc in another window, then apply → `STALE`.
 - [ ] 20-sonnet crown template creation completes and is timed (< 40 s).
 - [ ] File → Make a copy: the add-on menu is still present (account-wide), the

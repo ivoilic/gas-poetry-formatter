@@ -36,61 +36,55 @@ export function SyncPreviewPanel({
 		preview.changes.length === 0 && preview.conflicts.length === 0;
 
 	return (
-		<Card>
+		<Card size="sm">
 			<CardHeader>
-				<CardTitle className="flex items-center gap-2">
+				<CardTitle className="flex items-center gap-2 text-sm">
 					<ArrowRight data-icon="inline-start" aria-hidden />
 					Sync preview
 				</CardTitle>
 			</CardHeader>
-			<CardContent className="flex max-h-72 flex-col gap-3 overflow-auto">
+			<CardContent className="flex max-h-64 flex-col gap-2 overflow-auto">
 				{preview.warnings.map((warning) => (
-					<Alert key={warning.code}>
+					<Alert key={warning.code} className="px-2 py-1.5">
 						<TriangleAlert aria-hidden />
-						<AlertTitle>Heads up</AlertTitle>
-						<AlertDescription>{warning.message}</AlertDescription>
+						<AlertTitle className="text-xs">Heads up</AlertTitle>
+						<AlertDescription className="text-xs">
+							{warning.message}
+						</AlertDescription>
 					</Alert>
 				))}
 
 				{nothingToDo && !unresolved.length ? (
-					<p className="text-sm text-muted-foreground">
+					<p className="text-xs text-muted-foreground">
 						Everything is in sync.
 					</p>
 				) : null}
 
-				{preview.changes.length ? (
-					<table className="w-full text-left text-xs">
-						<thead>
-							<tr className="text-muted-foreground">
-								<th className="py-1 font-medium">Line</th>
-								<th className="py-1 font-medium">Current</th>
-								<th className="py-1 font-medium">After sync</th>
-							</tr>
-						</thead>
-						<tbody>
-							{preview.changes.map((change) => (
-								<tr key={slotLabel(change.slot)} className="border-t align-top">
-									<td className="py-1 pr-2 whitespace-nowrap text-muted-foreground">
-										{slotLabel(change.slot)}
-										<span className="ml-1 text-muted-foreground/70">
-											← {slotLabel(change.winner)}
-										</span>
-									</td>
-									<td className="max-w-48 truncate py-1 pr-2">
-										{change.current || "—"}
-									</td>
-									<td className="max-w-48 truncate py-1 font-medium">
-										{change.next || "—"}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				) : null}
+				<div className="flex flex-col divide-y">
+					{preview.changes.map((change) => (
+						<div key={slotLabel(change.slot)} className="flex flex-col py-1">
+							<span className="text-[10px] text-muted-foreground">
+								{slotLabel(change.slot)} ← {slotLabel(change.winner)}
+							</span>
+							<span
+								className="truncate text-xs text-muted-foreground line-through"
+								title={change.current}
+							>
+								{change.current || "—"}
+							</span>
+							<span
+								className="truncate text-xs font-medium"
+								title={change.next}
+							>
+								{change.next || "—"}
+							</span>
+						</div>
+					))}
+				</div>
 
 				{preview.conflicts.map((conflict) => (
-					<fieldset key={conflict.groupKey} className="rounded-lg border p-2">
-						<legend className="px-1 text-xs font-medium">
+					<fieldset key={conflict.groupKey} className="rounded-lg border p-1.5">
+						<legend className="px-1 text-[10px] font-medium">
 							Edited differently
 						</legend>
 						{conflict.values.map((value) => {
@@ -98,20 +92,23 @@ export function SyncPreviewPanel({
 							return (
 								<label
 									key={slot}
-									className="flex items-start gap-2 py-1 text-sm"
+									className="flex items-start gap-2 py-1 text-xs"
 								>
 									<input
 										type="radio"
 										name={`conflict-${conflict.groupKey}`}
 										checked={resolutions[conflict.groupKey] === slot}
 										onChange={() => onResolve(conflict.groupKey, slot)}
-										className="mt-1"
+										className="mt-0.5"
 									/>
-									<span>
-										<Badge variant="outline" className="mr-2">
+									<span className="min-w-0">
+										<Badge
+											variant="outline"
+											className="mr-1 h-4 px-1 text-[10px]"
+										>
 											{slotLabel(value.slot)}
 										</Badge>
-										{value.text || "—"}
+										<span className="break-words">{value.text || "—"}</span>
 									</span>
 								</label>
 							);
@@ -119,8 +116,9 @@ export function SyncPreviewPanel({
 					</fieldset>
 				))}
 			</CardContent>
-			<CardFooter className="flex flex-wrap items-center gap-2">
+			<CardFooter className="flex flex-wrap items-center gap-1.5 pt-1">
 				<Button
+					size="sm"
 					disabled={
 						busy ||
 						unresolved.length > 0 ||
@@ -129,18 +127,14 @@ export function SyncPreviewPanel({
 					onClick={onApply}
 				>
 					<Check data-icon="inline-start" aria-hidden />
-					{preview.changes.length
-						? `Apply ${preview.changes.length} change${
-								preview.changes.length === 1 ? "" : "s"
-							}`
-						: "Apply"}
+					{preview.changes.length ? `Apply ${preview.changes.length}` : "Apply"}
 				</Button>
-				<Button variant="ghost" onClick={onClose} disabled={busy}>
-					Close preview
+				<Button size="sm" variant="ghost" onClick={onClose} disabled={busy}>
+					Close
 				</Button>
 				{unresolved.length ? (
-					<span className="text-xs text-muted-foreground">
-						Choose which version to keep for each conflict.
+					<span className="text-[10px] text-muted-foreground">
+						Pick a version for each conflict.
 					</span>
 				) : null}
 			</CardFooter>

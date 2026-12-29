@@ -35,7 +35,8 @@ master order (`last` default, `first`).
 - The app is a **Google Docs Editor Add-on**: a standalone Apps Script project
   with an `addOns.docs` manifest. Once installed for your account it adds a
   `Poetry Formatter` submenu under **Extensions** in every document and opens a
-  React dialog. There is no web app deployment and no per-document binding.
+  React sidebar panel. There is no web app deployment and no per-document
+  binding.
 - Line identity is derived from the document (non-empty paragraphs grouped into
   sonnets of exactly 14 lines). Invisible **named ranges** (`pf:v1:line:*`) are
   then bound to those paragraphs as a cache; they are never trusted over the
@@ -75,7 +76,7 @@ Requirements: Node 20+, pnpm 10+, and a Google account.
 4. Install it once for your account: open the project in the Apps Script editor
    (`pnpm run open`), then **Deploy → Test deployments**. Open the gear (Select
    type) and choose **Editor Add-on** — the dialog defaults to "Google Workspace
-   Add-on", which is the card-based UI and cannot run this HTML dialog. Then
+   Add-on", which is the card-based UI and cannot run this HTML sidebar UI. Then
    **Install** and approve the prompt; it asks only for the current document and
    the UI.
 
@@ -112,16 +113,16 @@ To run the Apps Script self-tests inside Google, open the script editor and run
 ## Project layout
 
 ```text
-src/web/                  React dialog (Vite entry: src/web/main.tsx)
+src/web/                  React sidebar (Vite entry: src/web/main.tsx)
   components/ui/          shadcn/ui (Base UI) primitives
-  components/             dialog views: header, templates, confirm, map, preview
+  components/             panel views: header, templates, confirm, map, preview
   lib/gas-api.ts          typed google.script.run client + envelope handling
-  lib/formatter-machine.ts XState v5 machine for the dialog flow
+  lib/formatter-machine.ts XState v5 machine for the panel flow
   lib/formatter-machine.test.ts  transition tests with a fake API
-  App.test.tsx            dialog rendering against the mock server (jsdom)
+  App.test.tsx            panel rendering against the mock server (jsdom)
   lib/mock-server.ts      browser-only fixtures
 src/gas/
-  main.gs                 onOpen menu, openFormatter dialog
+  main.gs                 onOpen menu, openFormatter sidebar
   api.gs                  envelope API surface
   formats.gs              formats, bounds, equivalence groups
   structure-parser.gs     pure document segmentation + format inference
