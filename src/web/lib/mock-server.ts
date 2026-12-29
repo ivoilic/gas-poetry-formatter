@@ -85,6 +85,10 @@ function docState(): DocState {
 		masterSource: null,
 		sonnetCount: 7,
 		lineCount: 98,
+		groups: crownGroups.map((group) => ({
+			key: group.key,
+			members: group.members,
+		})),
 		reason:
 			state === "drift"
 				? "The document layout changed; line links need to be rebuilt."
