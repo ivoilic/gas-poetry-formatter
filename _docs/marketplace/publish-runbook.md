@@ -87,8 +87,15 @@ pnpm exec clasp create-deployment --versionNumber <n> --description "Poetry Form
 
 ## 5. OAuth verification (the long pole)
 
-Because of `documents.currentonly`, submit the app for **OAuth verification**
-from the consent screen ("Publish app" / "Prepare for verification"):
+In the Marketplace SDK app configuration, a scope can show an **"Unverified"**
+badge with the note "You can still save your app as a draft, but you're not able
+to publish your draft app listing." That is expected before the app is verified:
+save the draft, complete the store listing, then submit OAuth verification; the
+badge clears after approval and you can publish.
+
+Because of the document and container-UI scopes, submit the app for **OAuth
+verification** from the consent screen ("Publish app" / "Prepare for
+verification"):
 
 - Privacy policy and terms URLs (live above)
 - Scope justification (in `listing.md`)
