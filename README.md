@@ -112,6 +112,8 @@ src/web/                  React dialog (Vite entry: src/web/main.tsx)
   components/ui/          shadcn/ui (Base UI) primitives
   components/             dialog views: header, templates, confirm, map, preview
   lib/gas-api.ts          typed google.script.run client + envelope handling
+  lib/formatter-machine.ts XState v5 machine for the dialog flow
+  lib/formatter-machine.test.ts  transition tests with a fake API
   lib/mock-server.ts      browser-only fixtures
 src/gas/
   main.gs                 onOpen menu, openFormatter dialog

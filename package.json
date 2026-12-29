@@ -14,19 +14,22 @@
 		"lint:fix": "oxlint --fix .",
 		"format": "oxfmt",
 		"fmt:check": "oxfmt --check .",
-		"test": "pnpm run test:gas && pnpm run test:smoke && pnpm run test:poems",
+		"test": "pnpm run test:machine && pnpm run test:gas && pnpm run test:smoke && pnpm run test:poems",
+		"test:machine": "vitest run",
 		"test:gas": "node scripts/run-selftest.mjs",
 		"test:smoke": "node scripts/integration-smoke.mjs",
 		"test:poems": "node scripts/run-poem-tests.mjs"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.6.0",
+		"@xstate/react": "^6.1.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"lucide-react": "^1.28.0",
 		"react": "^19.2.8",
 		"react-dom": "^19.2.8",
-		"tailwind-merge": "^3.6.0"
+		"tailwind-merge": "^3.6.0",
+		"xstate": "^5.33.5"
 	},
 	"devDependencies": {
 		"@google/clasp": "^3.1.3",
@@ -42,7 +45,8 @@
 		"typescript": "^7.0.2",
 		"vite": "^8.0.14",
 		"vite-plugin-singlefile": "^2.3.0",
-		"vite-plugin-static-copy": "^4.1.0"
+		"vite-plugin-static-copy": "^4.1.0",
+		"vitest": "^5.1.2"
 	},
 	"packageManager": "pnpm@10.34.4"
 }

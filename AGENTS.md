@@ -57,6 +57,10 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Line equality is typographic** (`normalizeLine` in `formats.gs`): case,
   punctuation, and whitespace are ignored so seam variants survive. Do not
   compare lines with `===` in sync or inference paths.
+- **The dialog flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
+  Add views/transitions there and render from `snapshot.matches(...)`; do not
+  reintroduce ad-hoc `useState` flow flags in `App.tsx`. Side effects go through
+  the injected `FormatterApi`.
 - **Config and baseline live in document properties** (`pf:config`,
   `pf:baseline:v1:*`, chunked at 8 KB). Changing their shape is a schema
   migration.

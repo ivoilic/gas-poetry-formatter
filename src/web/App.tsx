@@ -1,5 +1,6 @@
+import { useMachine } from "@xstate/react";
 import { Link2, RefreshCw, ScanSearch, TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo } from "react";
 
 import { DocHeader } from "@/components/doc-header";
 import { StructureConfirm } from "@/components/structure-confirm";
@@ -15,127 +16,25 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import {
+	busyLabelOf,
+	createFormatterMachine,
+	isBusy,
+	stateKey,
+} from "@/lib/formatter-machine";
 import { api, usingMockServer } from "@/lib/gas-api";
-import type {
-	DocState,
-	FormatId,
-	MasterOrder,
-	StanzaLayout,
-	SyncPreview,
-} from "@/lib/types";
 
 export default function App() {
-	const [doc, setDoc] = useState<DocState | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [busyLabel, setBusyLabel] = useState<string | null>(null);
-	const [preview, setPreview] = useState<SyncPreview | null>(null);
-	const [resolutions, setResolutions] = useState<Record<string, string>>({});
+	const machine = useMemo(() => createFormatterMachine(api), []);
+	const [snapshot, send] = useMachine(machine);
 
-	const run = useCallback(
-		async <T,>(label: string, action: () => Promise<T>): Promise<T | null> => {
-			setBusy(true);
-			setBusyLabel(label);
-			setError(null);
-			setNotice(null);
-			try {
-				return await action();
-			} catch (err) {
-				setError(err instanceof Error ? err.message : String(err));
-				return null;
-			} finally {
-				setBusy(false);
-				setBusyLabel(null);
-			}
-		},
-		[],
-	);
-
-	const refresh = useCallback(async () => {
-		const next = await run("Reading document…", () => api.getDocState());
-		if (next) setDoc(next);
-	}, [run]);
-
-	useEffect(() => {
-		// Initial read from the document; subsequent reads come from actions.
-		// oxlint-disable-next-line react/set-state-in-effect
-		void refresh();
-	}, [refresh]);
-
-	const createTemplate = async (
-		format: FormatId,
-		sonnets: number,
-		options: { stanzas: StanzaLayout; master?: MasterOrder },
-	) => {
-		const result = await run("Creating template…", () =>
-			api.createTemplate(format, sonnets, options),
-		);
-		if (result) {
-			setPreview(null);
-			setNotice(
-				`Template created with ${result.slotsCreated} lines. Type your poem in place of the placeholders.`,
-			);
-			await refresh();
-		}
-	};
-
-	const bind = async (format: FormatId, master: MasterOrder | null) => {
-		const bound = await run("Confirming structure…", async () => {
-			const detection = await api.detectStructure();
-			return api.bindStructure(
-				format,
-				{
-					sonnets: detection.previews.length,
-					master,
-				},
-				detection.fingerprint,
-			);
-		});
-		if (bound) {
-			setNotice(`Structure confirmed: ${bound.slotsCreated} lines linked.`);
-			await refresh();
-		}
-	};
-
-	const openPreview = async () => {
-		const next = await run("Checking linked lines…", () => api.previewSync());
-		if (next) {
-			setResolutions({});
-			setPreview(next);
-		}
-	};
-
-	const apply = async () => {
-		if (!preview) return;
-		const result = await run("Syncing linked lines…", () =>
-			api.applySync(preview.fingerprint, resolutions),
-		);
-		if (result) {
-			setPreview(null);
-			setNotice(
-				result.applied
-					? `Synced ${result.applied} line${result.applied === 1 ? "" : "s"}.`
-					: "Everything was already in sync.",
-			);
-			await refresh();
-		}
-	};
-
-	const repair = async () => {
-		const result = await run("Rebuilding structure…", () =>
-			api.repairStructure(),
-		);
-		if (result) {
-			setPreview(null);
-			setNotice(`Rebuilt links for ${result.repaired} lines.`);
-			await refresh();
-		}
-	};
-
-	const resolve = (groupKey: string, slot: string) => {
-		setResolutions((current) => ({ ...current, [groupKey]: slot }));
-	};
+	const { doc, preview, resolutions, error, notice } = snapshot.context;
+	const busy = isBusy(snapshot.value);
+	const busyLabel = busyLabelOf(snapshot.value);
+	const key = stateKey(snapshot.value);
+	const failed = key === "failed";
+	const boundView = key.startsWith("bound");
+	const reviewing = key === "bound.reviewing" || key === "bound.applying";
 
 	return (
 		<main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-3 p-4 text-sm">
@@ -154,16 +53,34 @@ export default function App() {
 				<DocHeader
 					doc={doc}
 					busy={busy}
-					onRefresh={() => void refresh()}
-					onRepair={() => void repair()}
+					onRefresh={() => send({ type: "REFRESH" })}
+					onRepair={() => send({ type: "REPAIR" })}
 				/>
 			) : null}
 
-			{error ? (
+			{failed && error ? (
 				<Alert variant="destructive">
 					<TriangleAlert aria-hidden />
 					<AlertTitle>Something went wrong</AlertTitle>
 					<AlertDescription>{error}</AlertDescription>
+					<div className="mt-2 flex gap-2">
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => send({ type: "RETRY" })}
+						>
+							Try again
+						</Button>
+						{doc ? (
+							<Button
+								size="sm"
+								variant="ghost"
+								onClick={() => send({ type: "DISMISS_ERROR" })}
+							>
+								Dismiss
+							</Button>
+						) : null}
+					</div>
 				</Alert>
 			) : null}
 
@@ -176,27 +93,34 @@ export default function App() {
 			) : null}
 
 			<p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
-				{busyLabel ?? ""}
+				{failed ? "" : (busyLabel ?? "")}
 			</p>
 
-			{!doc && !error ? (
+			{snapshot.matches("loading") && !doc ? (
 				<p className="text-sm text-muted-foreground">Reading document…</p>
 			) : null}
 
-			{doc?.state === "empty" ? (
-				<TemplateChoices busy={busy} onCreate={createTemplate} />
+			{snapshot.matches("empty") ? (
+				<TemplateChoices
+					busy={busy}
+					onCreate={(format, sonnets, options) =>
+						send({ type: "CREATE_TEMPLATE", format, sonnets, options })
+					}
+				/>
 			) : null}
 
-			{doc?.state === "parsed" && doc.inferred && doc.previews ? (
+			{snapshot.matches("parsed") && doc?.inferred && doc.previews ? (
 				<StructureConfirm
 					inferred={doc.inferred}
 					previews={doc.previews}
 					busy={busy}
-					onConfirm={(format, master) => void bind(format, master)}
+					onConfirm={(format, master) =>
+						send({ type: "CONFIRM_STRUCTURE", format, master })
+					}
 				/>
 			) : null}
 
-			{doc?.state === "unsupported" ? (
+			{snapshot.matches("unsupported") ? (
 				<Card>
 					<CardHeader>
 						<CardTitle className="flex items-center gap-2">
@@ -204,14 +128,14 @@ export default function App() {
 							No sonnet structure found
 						</CardTitle>
 						<CardDescription>
-							{doc.reason ??
+							{doc?.reason ??
 								"Start each sonnet with a heading such as “Sonnet 1”, or keep exactly 14 non-empty lines per sonnet."}
 						</CardDescription>
 					</CardHeader>
 					<CardContent className="flex gap-2">
 						<Button
 							variant="outline"
-							onClick={() => void refresh()}
+							onClick={() => send({ type: "REFRESH" })}
 							disabled={busy}
 						>
 							<RefreshCw data-icon="inline-start" aria-hidden />
@@ -221,43 +145,48 @@ export default function App() {
 				</Card>
 			) : null}
 
-			{doc?.state === "bound" || doc?.state === "drift" ? (
+			{boundView ? (
 				<div className="flex flex-col gap-3">
 					<StructureMap
-						groups={doc.groups ?? []}
-						sonnetCount={doc.sonnetCount ?? 0}
-						format={doc.format ?? "crown"}
+						groups={doc?.groups ?? []}
+						sonnetCount={doc?.sonnetCount ?? 0}
+						format={doc?.format ?? "crown"}
 					/>
 					<div className="flex flex-wrap items-center gap-2">
-						<Button
-							onClick={() => void openPreview()}
-							disabled={busy || doc.state === "drift"}
-						>
+						<Button onClick={() => send({ type: "PREVIEW" })} disabled={busy}>
 							<Link2 data-icon="inline-start" aria-hidden />
 							Preview sync
 						</Button>
-						{doc.state === "drift" ? (
-							<Button
-								variant="outline"
-								onClick={() => void repair()}
-								disabled={busy}
-							>
-								<RefreshCw data-icon="inline-start" aria-hidden />
-								Rebuild structure
-							</Button>
-						) : null}
 					</div>
 				</div>
 			) : null}
 
-			{preview ? (
+			{snapshot.matches("drift") ? (
+				<div className="flex flex-col gap-3">
+					<StructureMap
+						groups={doc?.groups ?? []}
+						sonnetCount={doc?.sonnetCount ?? 0}
+						format={doc?.format ?? "crown"}
+					/>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button onClick={() => send({ type: "REPAIR" })} disabled={busy}>
+							<RefreshCw data-icon="inline-start" aria-hidden />
+							Rebuild structure
+						</Button>
+					</div>
+				</div>
+			) : null}
+
+			{preview && reviewing ? (
 				<SyncPreviewPanel
 					preview={preview}
 					resolutions={resolutions}
 					busy={busy}
-					onResolve={resolve}
-					onApply={() => void apply()}
-					onClose={() => setPreview(null)}
+					onResolve={(groupKey, slot) =>
+						send({ type: "RESOLVE", groupKey, slot })
+					}
+					onApply={() => send({ type: "APPLY" })}
+					onClose={() => send({ type: "CLOSE_PREVIEW" })}
 				/>
 			) : null}
 		</main>

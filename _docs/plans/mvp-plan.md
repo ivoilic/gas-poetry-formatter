@@ -581,6 +581,9 @@ src/web/
   App.tsx            REWRITE  state machine shell
   lib/gas-api.ts     NEW      typed wrapper over runFunction + envelope unwrap
   lib/types.ts       NEW      API types (mirrors gas JSDoc)
+  lib/formatter-machine.ts NEW XState v5 flow: routing, templates, binding,
+                              preview/apply, repair, failure/retry
+  lib/formatter-machine.test.ts NEW transition tests with a fake FormatterApi
   lib/mock-server.ts NEW      dev-only fixtures of the active doc (empty / crown /
                               heroic); no rule logic
   components/*       NEW      doc-header, template-choices, structure-confirm,
