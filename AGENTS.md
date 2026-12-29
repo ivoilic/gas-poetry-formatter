@@ -2,46 +2,80 @@
 
 ## Project
 
-This is a Google Apps Script web app built with React, TypeScript, Vite, Tailwind CSS, shadcn/ui (Base UI), and clasp. Use **pnpm** for package management.
+Poetry Formatter is a **container-bound Google Apps Script** app that keeps the
+linked lines of a Crown of Sonnets / Heroic Crown of Sonnets in sync inside a
+Google Doc. It adds a `Poetry Formatter` menu that opens a React dialog built
+with Vite, TypeScript, Tailwind CSS, and shadcn/ui (Base UI). Use **pnpm**.
+
+Design and decisions: `_docs/plans/mvp-plan.md`. Manual checklist:
+`_docs/e2e-checklist.md`.
 
 ## Core Commands
 
 ```bash
 pnpm install
-pnpm run dev
+pnpm run dev        # browser UI against src/web/lib/mock-server.ts
+pnpm run test:gas   # runs src/gas/selftest.gs in Node
 pnpm run lint
 pnpm run typecheck
 pnpm run build
-pnpm run push
+pnpm run push       # build + clasp push --force
+pnpm run open       # clasp open-script
 ```
 
-Use `package.json` for the complete script list. Direct clasp commands run from the project root after `.clasp.json` has been configured.
+Use `package.json` for the complete script list. clasp commands run from the
+project root after `.clasp.json` has been configured with a **bound** script ID.
 
 ## Key Locations
 
-- Setup and structure: `README.md`
 - Browser source: `src/web/`
 - React entry point: `src/web/main.tsx`
 - Root component: `src/web/App.tsx`
 - shadcn/ui components: `src/web/components/ui/`
-- GAS source: `src/gas/`
+- GAS source: `src/gas/` (plain JS, no imports or exports)
 - Generated clasp target: `dist/`
 - Project manifest: `src/gas/appsscript.json`
 - clasp workflow: `.rules/clasp-guide.md`
 - TypeScript conventions: `.rules/typescript.md`
 - Readability and review: `.rules/readable-code.md`, `.rules/styleguide.md`
 
+## Architecture Rules
+
+- **Bound script only.** There is no `doGet` and no web app deployment. Do not
+  add a `webapp` block to the manifest, and do not pass document IDs into server
+  functions — operate on `DocumentApp.getActiveDocument()`.
+- **Scopes stay minimal:** `documents.currentonly` +
+  `script.container.ui`. Adding broader scopes needs a concrete reason.
+- **Line identity comes from parsing**, not from the template. `structure-parser.gs`
+  is pure and takes `{ text, heading, isListItem }` arrays. Named ranges
+  (`pf:v1:line:*`) are a cache bound after the user confirms; never treat a range
+  as ground truth over the parsed structure.
+- **Format rules live server-side only** (`formats.gs`). The web layer and the dev
+  mock must not re-implement linkage.
+- **Sync safety:** decide against one snapshot, write only changed lines, hold the
+  script lock, and require a matching fingerprint.
+- **Config and baseline live in document properties** (`pf:config`,
+  `pf:baseline:v1:*`, chunked at 8 KB). Changing their shape is a schema
+  migration.
+- Keep `onOpen`, `openFormatter`, and `api*` functions top-level without `export`.
+- UI copy is **US English**. The copy is a product surface, not a translation
+  layer.
+
 ## Workflow and Safety
 
-- Edit `src/web/` for browser code and `src/gas/` for Apps Script code; treat `dist/` as disposable build output.
-- Keep `doGet`, `doPost`, and spreadsheet-callable GAS functions at top level without `export`.
-- Keep public web apps at `src/gas/appsscript.json` with `webapp.access` set to `ANYONE`.
-- Use GAS libraries or browser-side CDNs for the GAS runtime; React and npm packages are bundled into the frontend by Vite and do not run server-side.
-- Copy `.clasp.json.example` to `.clasp.json`, set `rootDir` to `dist`, and keep the script ID untracked.
-- `HtmlService.createHtmlOutputFromFile("index")` serves the built `dist/index.html`; edit `src/web/index.html`.
-- Call GAS functions from React via the type-safe wrapper `src/web/lib/gas-run.ts` (`runFunction<T>(name, ...args)`).
-- Add shadcn/ui components with `pnpm dlx shadcn@latest add <component>` (Base UI primitives).
-- shadcn/ui conventions: follow the shadcn rules (use `cn()`, semantic tokens, `data-icon`, `gap-*` spacing, Base UI `render` prop, etc.).
+- Edit `src/web/` for browser code and `src/gas/` for Apps Script code; treat
+  `dist/` as disposable build output.
+- `vite.config.ts` copies **every** `src/gas/*.gs` file into `dist/`; new server
+  files need no extra wiring, but they must not use ES modules.
+- `HtmlService.createHtmlOutputFromFile("index")` serves the built
+  `dist/index.html`; edit `src/web/index.html`.
+- Call server functions from React through `src/web/lib/gas-api.ts`.
+- Add shadcn components with `pnpm dlx shadcn@latest add <component>` (Base UI
+  primitives). Check that generated imports use `@/lib/utils`, not the registry's
+  `cn` package.
+- Run `pnpm run test:gas`, `pnpm run lint`, and `pnpm run typecheck` before
+  committing.
+- Do not commit `.clasp.json`, `dist/`, or credentials.
 
 ## Communication
 

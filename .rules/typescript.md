@@ -36,7 +36,8 @@ applyTo: "**/*.ts"
 
 ## Formatting & Style
 
-- Run the repository's lint/format scripts (e.g., `pnpm run lint`) before submitting.
+- Run the repository's lint/format/test scripts (`pnpm run lint`, `pnpm run test:gas`) before submitting.
+- `src/gas/` is plain JavaScript for the Apps Script runtime: no imports, no exports, no TypeScript syntax.
 - Match the project's indentation, quote style, and trailing comma rules.
 - Keep functions focused; extract helpers when logic branches grow.
 - Favor immutable data and pure functions when practical.

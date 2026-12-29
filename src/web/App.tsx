@@ -229,7 +229,10 @@ export default function App() {
 						format={doc.format ?? "crown"}
 					/>
 					<div className="flex flex-wrap items-center gap-2">
-						<Button onClick={() => void openPreview()} disabled={busy}>
+						<Button
+							onClick={() => void openPreview()}
+							disabled={busy || doc.state === "drift"}
+						>
 							<Link2 data-icon="inline-start" aria-hidden />
 							Preview sync
 						</Button>

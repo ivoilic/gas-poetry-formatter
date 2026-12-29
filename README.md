@@ -1,1 +1,132 @@
-# GAS Poetry Formatter
+# Poetry Formatter
+
+A Google Docs add-on for **Crown of Sonnets** and **Heroic Crown of Sonnets**.
+It keeps the linked lines of the crown identical and generates the master sonnet,
+without leaving the document.
+
+> Plan and design decisions: [`_docs/plans/mvp-plan.md`](_docs/plans/mvp-plan.md)
+> Manual test checklist: [`_docs/e2e-checklist.md`](_docs/e2e-checklist.md)
+
+## What it does
+
+- **Crown of Sonnets** — _N_ sonnets (default 7). The last line of each sonnet is
+  the first line of the next; the last sonnet closes the ring by repeating the
+  first sonnet's opening line.
+- **Heroic Crown of Sonnets** — _A_ authored sonnets plus a generated master
+  sonnet (default 15 total). The master is built from the fourteen linking lines,
+  in either closing-line or opening-line order.
+- **Templates** in an empty document, with explicit placeholders such as
+  `[Sonnet 1 - Line 1]` — never sample poetry.
+- **Arbitrary documents**: a poem that already segments into 14-line sonnets
+  (headings like `Sonnet 1`, or consistent line counts) is parsed, shown for
+  confirmation, then bound.
+- **Bidirectional sync**: edit any copy of a linked line; the app compares against
+  the last sync and copies your change to the other copies. Conflicting edits are
+  surfaced, never guessed.
+- **Preview before writing**: every sync shows what will change and asks for
+  confirmation.
+
+Options that vary between valid forms are inputs, with sensible defaults:
+sonnet count, stanza layout (`4/4/4/2` default, `8/6`, `4/4/3/3`, continuous), and
+master order (`last` default, `first`).
+
+## How it works
+
+- The app is a **container-bound Apps Script** project: it adds a
+  `Poetry Formatter` menu to the document and opens a React dialog. There is no
+  web app deployment.
+- Line identity is derived from the document (non-empty paragraphs grouped into
+  sonnets of exactly 14 lines). Invisible **named ranges** (`pf:v1:line:*`) are
+  then bound to those paragraphs as a cache; they are never trusted over the
+  document content.
+- Format configuration and the sync baseline live in the document's
+  **properties**, so collaborators see the same history and a copied poem brings
+  its own structure along.
+- Only changed lines are written, inside a script lock, with a content
+  fingerprint so a document edited mid-flow is rejected rather than clobbered.
+
+## Setup
+
+Requirements: Node 20+, pnpm 10+, and a Google account.
+
+1. Install dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+2. Create the Google Doc that will hold your crown, then bind a script project to
+   it. Either:
+
+   ```bash
+   pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"
+   ```
+
+   or open the doc → **Extensions → Apps Script**, copy the script ID, and run
+   `pnpm exec clasp clone-script <scriptId>`.
+
+3. Authenticate once if needed: `pnpm exec clasp login`.
+
+4. Build and push:
+
+   ```bash
+   pnpm run push
+   ```
+
+5. Reload the document. A **Poetry Formatter** menu appears. Authorize the script
+   when prompted (it asks only for access to this document and its UI).
+
+> A `clasp push` is live immediately for the document owner — no version or
+> deployment step. The script project is bound to one document; copy the document
+> to start another poem (the app offers a **New poem** link that opens Docs' copy
+> flow).
+
+## Development
+
+```bash
+pnpm run dev       # React UI in the browser with mocked server data
+pnpm run build     # dist/ bundle + copies every src/gas/*.gs file
+pnpm run push      # build + clasp push --force
+pnpm run typecheck
+pnpm run lint
+pnpm run format
+pnpm run test:gas  # runs src/gas/selftest.gs in Node (167 assertions)
+```
+
+The Vite dev server uses `src/web/lib/mock-server.ts` when `google.script.run` is
+absent. Pick a UI state with `?mock=empty|parsed|bound|conflict|drift|unsupported`.
+The mock contains no format rules on purpose: linkage logic lives only in
+`src/gas/`.
+
+To run the Apps Script self-tests inside Google, open the script editor and run
+`runSelfTests`.
+
+## Project layout
+
+```text
+src/web/                  React dialog (Vite entry: src/web/main.tsx)
+  components/ui/          shadcn/ui (Base UI) primitives
+  components/             dialog views: header, templates, confirm, map, preview
+  lib/gas-api.ts          typed google.script.run client + envelope handling
+  lib/mock-server.ts      browser-only fixtures
+src/gas/
+  main.gs                 onOpen menu, openFormatter dialog
+  api.gs                  envelope API surface
+  formats.gs              formats, bounds, equivalence groups
+  structure-parser.gs     pure document segmentation + format inference
+  doc-structure.gs        config, state detection, templates, binding, repair
+  docs-io.gs              paragraph snapshots, named ranges, hashing, lock
+  sync.gs                 baseline diff, conflicts, apply
+  snapshot-store.gs       chunked baseline in document properties
+  selftest.gs             pure self-tests
+scripts/run-selftest.mjs  Node harness for the self-tests
+```
+
+## Known limitations
+
+- One poem structure per document; resize/extend is not supported yet.
+- Poetry inside tables, prose mixed into the poem body, and lines separated by
+  anything other than paragraphs are reported as unsupported.
+- `setText` resets inline formatting (italics) on a line that sync rewrites.
+- Named ranges address the first tab only.
+- The UI is US English.

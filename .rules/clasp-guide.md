@@ -1,9 +1,10 @@
-# clasp + Vite 開発ガイドライン
+# clasp + Vite 開発ガイドライン（container-bound）
 
-clasp 3.x では TypeScript の transpile は行われません。Vite で `dist/` にビルドしてから push します。
+このプロジェクトは **ドキュメントにバインドされた Apps Script** です。
+`doGet` も Web アプリデプロイも使いません。メニュー → ダイアログで UI を出します。
 
-- Source: https://github.com/google/clasp/blob/master/README.md#drop-typescript-support
-- Source: https://github.com/google/clasp/blob/master/README.md#rootdir-optional
+- Source: https://developers.google.com/apps-script/guides/bound
+- Source: https://github.com/google/clasp/blob/master/README.md#create
 
 ## 初回セットアップ 【MUST】
 
@@ -11,42 +12,62 @@ clasp 3.x では TypeScript の transpile は行われません。Vite で `dist
    ```bash
    pnpm exec clasp login
    ```
-2. Webアプリプロジェクトを作成（`rootDir` は `dist`）:
+2. Poems を書く Google ドキュメントを用意し、そのドキュメントにスクリプトを
+   バインドする。次のどちらか:
    ```bash
-   pnpm exec clasp create --type webapp --rootDir ./dist --title "My GAS Web App"
+   pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"
    ```
-   `.clasp.json` が生成され、`rootDir` が `dist` になります。
-3. 手動で設定する場合は `.clasp.json.example` を `.clasp.json` にコピーし、`scriptId` を設定:
+   またはドキュメントの **Extensions → Apps Script** でプロジェクトを作成し、
+   スクリプト ID をコピーして:
    ```bash
-   cp .clasp.json.example .clasp.json
+   pnpm exec clasp clone-script <scriptId>
    ```
+3. `.clasp.json` の `rootDir` が `dist` であることを確認する。
+
+> `.clasp.json` は `.gitignore` 済み。コミットしないこと。
+> `clasp create-script` はスタンドアロンのプロジェクトを作るので、必ず
+> `--parentId` を指定する。
 
 ## 開発サイクル 【MUST】
 
-1. **コードの修正**: ブラウザ側は `src/web/`、Apps Script 側は `src/gas/` を編集する。
-2. **ビルド + 同期 (Push)**:
+1. **コードの修正**: ブラウザ側は `src/web/`、Apps Script 側は `src/gas/`。
+2. **セルフテスト**:
+   ```bash
+   pnpm run test:gas
+   ```
+3. **ビルド + 同期 (Push)**:
    ```bash
    pnpm run push
    ```
-   `pnpm run build` で Vite が `dist/` を生成し、その後 `clasp push` が実行されます。
-3. **デプロイ**:
-   ```bash
-   pnpm run deploy
-   ```
-4. **動作確認**:
-   ```bash
-   pnpm run open
-   pnpm run deployments
-   ```
+   `pnpm run build` が `dist/`（`index.html` + 全 `.gs`）を生成し、
+   `clasp push --force` が実行されます。
+4. **動作確認**: ドキュメントを再読み込みし、`Poetry Formatter` メニューから
+   ダイアログを開く。初回は認可プロンプトが出ます。
+
+## デプロイについて
+
+- バインドスクリプトの UI は **プロジェクトから直接配信** されるため、
+  バージョン作成やデプロイは不要です。`clasp push` がそのまま反映されます。
+- `clasp deploy` / `clasp list-deployments` は Editor Add-on 公開時のみ必要
+  （MVP 対象外）。
 
 ## 開発上の注意点 【SHOULD】
 
-- **push 対象**: clasp は `.clasp.json` の `rootDir`（`dist/`）のみを push します。`src/` は直接 push されません。
-- **強制同期**: `pnpm run push` は `clasp push --force` を実行し、Apps Script エディタ上の変更をローカルの `dist/` で上書きする。
-- **アクセス権限**: 公開 Webアプリは `src/gas/appsscript.json` の `webapp.access` を `ANYONE` に設定する。
-- **サーバー関数**: `doGet` / `doPost` およびスプレッドシートから呼ぶ関数は `src/gas/main.gs` にトップレベル関数として定義する（`export` 不可）。
-- **HTML の配信**: `HtmlService.createHtmlOutputFromFile("index")` は push 後の `dist/index.html` を参照する（ソースは `src/web/index.html`）。
-- **依存関係**: npm パッケージは GAS ランタイムでは動きません。GAS ライブラリか Web 側 CDN を使う。
+- **アクセス権限**: スクリプトはドキュメントの権限を継承する。編集権を持つ人は
+  コードも閲覧・実行できる。秘密情報を置かないこと。閲覧のみのユーザーは
+  実行できるが書き込みは失敗する（`READ_ONLY_ACCESS`）。
+- **`webapp` ブロックを追加しない**。スコープは `documents.currentonly` と
+  `script.container.ui` のみ。
+- **サーバー関数**: `onOpen` / `openFormatter` / `api*` はトップレベル関数とし、
+  `export` しない。`src/gas/` 内では ESM import/export を使わない。
+- **HTML の配信**: `HtmlService.createHtmlOutputFromFile("index")` は push 後の
+  `dist/index.html` を参照する（ソースは `src/web/index.html`）。
+- **ダイアログサイズ**: `setWidth(780).setHeight(640)`。Docs はこれを初期サイズと
+  して尊重する。必要なら `google.script.host.setWidth/setHeight` で変更する。
+- **新しいドキュメント**: バインドスクリプトはコピーに付いてくるので、
+  File → Make a copy で新しい詩を始める（アプリの "New poem" リンク）。
+- **依存関係**: npm パッケージは GAS ランタイムでは動きません。GAS ライブラリか
+  Web 側 CDN を使う。
 
 ## 便利なコマンド
 
