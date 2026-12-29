@@ -71,11 +71,7 @@ function testGroups(assert, assertEqual, expectThrow) {
 		var keys = {};
 		var memberCount = 0;
 		for (var g = 0; g < groups.length; g++) {
-			assertEqual(
-				groups[g].members.length,
-				2,
-				"crown " + n + " group size",
-			);
+			assertEqual(groups[g].members.length, 2, "crown " + n + " group size");
 			for (var m = 0; m < groups[g].members.length; m++) {
 				var slot = groups[g].members[m];
 				keys[slotKey(slot.sonnet, slot.line)] = true;
@@ -198,11 +194,7 @@ function testGroups(assert, assertEqual, expectThrow) {
 
 	var defaults = normalizeFormatOptions("heroic", 15, {});
 	assertEqual(defaults.master, "last", "heroic defaults to last order");
-	assertEqual(
-		defaults.stanzas,
-		"4/4/4/2",
-		"default stanza layout is 4/4/4/2",
-	);
+	assertEqual(defaults.stanzas, "4/4/4/2", "default stanza layout is 4/4/4/2");
 	assertEqual(
 		normalizeFormatOptions("crown", 7, {}).master,
 		null,
@@ -246,11 +238,7 @@ function testParser(assert, assertEqual) {
 	assertEqual(numbered.state, "parsed", "Sonnet N headings parse");
 	assertEqual(numbered.inference.format, "crown", "7 headings infer crown");
 	assertEqual(numbered.sonnets.length, 7, "7 headings parse 7 sonnets");
-	assertEqual(
-		numbered.sonnets[0].lines.length,
-		14,
-		"each sonnet has 14 lines",
-	);
+	assertEqual(numbered.sonnets[0].lines.length, 14, "each sonnet has 14 lines");
 
 	var roman = sonnetDoc(5, "N.");
 	assertEqual(roman.state, "parsed", "bare numeral headings parse");
@@ -398,8 +386,12 @@ function testAnalysis(assert, assertEqual, expectThrow) {
 	var crown = normalizeFormatOptions("crown", 7, {});
 	var crownTexts = syncedTexts(crown);
 	assertEqual(
-		analyzeStructure(crown, crownTexts, { v: 1, slots: clone(crownTexts) }, null)
-			.conflicts.length,
+		analyzeStructure(
+			crown,
+			crownTexts,
+			{ v: 1, slots: clone(crownTexts) },
+			null,
+		).conflicts.length,
 		0,
 		"crown in sync has no conflicts",
 	);
@@ -436,10 +428,7 @@ function testMisc(assert, assertEqual) {
 	var rotated = lastOrder.every(function (value, index) {
 		return value === firstOrder[(index + 1) % 14];
 	});
-	assert(
-		rotated,
-		"last-lines master is the first-lines master rotated by one",
-	);
+	assert(rotated, "last-lines master is the first-lines master rotated by one");
 }
 
 /**
@@ -458,15 +447,9 @@ function testBaseline(assert, assertEqual, expectThrow) {
 	saveBaseline(texts);
 	var loaded = loadBaseline();
 	assert(!!loaded, "baseline reloads");
-	assertEqual(
-		loaded.slots["1:1"],
-		texts["1:1"],
-		"baseline round-trips values",
-	);
+	assertEqual(loaded.slots["1:1"], texts["1:1"], "baseline round-trips values");
 
-	var meta = readBaselineMeta(
-		PropertiesService.getDocumentProperties(),
-	);
+	var meta = readBaselineMeta(PropertiesService.getDocumentProperties());
 	assert(meta.chunks >= 1, "baseline is chunked");
 	assert(meta.chunks <= 8, "baseline stays under the chunk cap");
 
@@ -556,9 +539,7 @@ function sonnetDocItems(sonnetCount, headingPattern) {
 	var items = [];
 	for (var s = 1; s <= sonnetCount; s++) {
 		var heading =
-			headingPattern === "Sonnet N"
-				? "Sonnet " + s
-				: String(s) + ".";
+			headingPattern === "Sonnet N" ? "Sonnet " + s : String(s) + ".";
 		items.push({ text: heading, heading: "HEADING2" });
 		for (var l = 1; l <= 14; l++) {
 			items.push({ text: "S" + s + " L" + l });
@@ -646,15 +627,11 @@ function heroicDoc(sonnetCount, mode) {
  */
 function templateDocItems(sonnetCount, stanzas) {
 	var layout = STANZA_LAYOUTS[stanzas];
-	var items = [
-		{ text: "Heroic Crown of Sonnets", heading: "HEADING1" },
-	];
+	var items = [{ text: "Heroic Crown of Sonnets", heading: "HEADING1" }];
 	for (var s = 1; s <= sonnetCount; s++) {
 		items.push({
 			text:
-				s === sonnetCount
-					? "Sonnet " + s + " (Master Sonnet)"
-					: "Sonnet " + s,
+				s === sonnetCount ? "Sonnet " + s + " (Master Sonnet)" : "Sonnet " + s,
 			heading: "HEADING2",
 		});
 		for (var l = 1; l <= 14; l++) {

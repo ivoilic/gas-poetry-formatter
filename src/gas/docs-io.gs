@@ -102,19 +102,11 @@ function bindRange(doc, name, paragraph) {
 function bindRanges(doc, slotParagraphs, headingParagraphs) {
 	var keys = Object.keys(slotParagraphs);
 	for (var i = 0; i < keys.length; i++) {
-		bindRange(
-			doc,
-			LINE_RANGE_PREFIX + keys[i],
-			slotParagraphs[keys[i]],
-		);
+		bindRange(doc, LINE_RANGE_PREFIX + keys[i], slotParagraphs[keys[i]]);
 	}
 	var heads = Object.keys(headingParagraphs || {});
 	for (var h = 0; h < heads.length; h++) {
-		bindRange(
-			doc,
-			HEAD_RANGE_PREFIX + heads[h],
-			headingParagraphs[heads[h]],
-		);
+		bindRange(doc, HEAD_RANGE_PREFIX + heads[h], headingParagraphs[heads[h]]);
 	}
 }
 
@@ -184,10 +176,7 @@ function withScriptLock(fn) {
  */
 function writeSlotText(paragraph, text) {
 	if (/[\r\n]/.test(text)) {
-		throw apiError_(
-			"INVALID_LINE_TEXT",
-			"A line cannot contain a line break.",
-		);
+		throw apiError_("INVALID_LINE_TEXT", "A line cannot contain a line break.");
 	}
 	paragraph.setText(text);
 }

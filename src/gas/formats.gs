@@ -119,8 +119,7 @@ function normalizeFormatOptions(format, sonnets, options) {
 		);
 	}
 
-	var stanzas =
-		(options && options.stanzas) || DEFAULT_STANZA_LAYOUT;
+	var stanzas = (options && options.stanzas) || DEFAULT_STANZA_LAYOUT;
 	if (!STANZA_LAYOUTS[stanzas]) {
 		throw apiError_(
 			"INVALID_STANZA_LAYOUT",
@@ -218,10 +217,7 @@ function groupContaining(groups, slot) {
 	for (var i = 0; i < groups.length; i++) {
 		var members = groups[i].members;
 		for (var j = 0; j < members.length; j++) {
-			if (
-				members[j].sonnet === slot.sonnet &&
-				members[j].line === slot.line
-			) {
+			if (members[j].sonnet === slot.sonnet && members[j].line === slot.line) {
 				return groups[i];
 			}
 		}

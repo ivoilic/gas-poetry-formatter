@@ -158,10 +158,7 @@ function sectionsFromLineCount(items) {
 		if (count < 2) continue;
 		var sections = [];
 		for (var s = 0; s < count; s++) {
-			var chunk = lines.slice(
-				s * LINES_PER_SONNET,
-				(s + 1) * LINES_PER_SONNET,
-			);
+			var chunk = lines.slice(s * LINES_PER_SONNET, (s + 1) * LINES_PER_SONNET);
 			if (chunk.length !== LINES_PER_SONNET) return null;
 			sections.push({ lines: chunk, headingIndex: null });
 		}
@@ -189,9 +186,7 @@ function inferFormat(sonnets) {
 		var lastOrder = [];
 		for (var m = 1; m <= authored; m++) {
 			firstOrder.push(sonnets[m - 1].lines[0].text);
-			lastOrder.push(
-				sonnets[m - 1].lines[LINES_PER_SONNET - 1].text,
-			);
+			lastOrder.push(sonnets[m - 1].lines[LINES_PER_SONNET - 1].text);
 		}
 		var masterLines = sonnets[total - 1].lines.map(function (line) {
 			return line.text;
@@ -209,10 +204,7 @@ function inferFormat(sonnets) {
 	}
 
 	var def = FORMAT_DEFS[inference.format];
-	if (
-		inference.format === "heroic" &&
-		inference.sonnets > def.maxSonnets
-	) {
+	if (inference.format === "heroic" && inference.sonnets > def.maxSonnets) {
 		inference = {
 			format: "crown",
 			master: null,
@@ -273,9 +265,7 @@ function structureFingerprint(parsed) {
 	var parts = [];
 	for (var s = 0; s < parsed.sonnets.length; s++) {
 		for (var l = 0; l < parsed.sonnets[s].lines.length; l++) {
-			parts.push(
-				s + 1 + ":" + (l + 1) + ":" + parsed.sonnets[s].lines[l].text,
-			);
+			parts.push(s + 1 + ":" + (l + 1) + ":" + parsed.sonnets[s].lines[l].text);
 		}
 	}
 	return md5Hex(parts.join("\u0000"));

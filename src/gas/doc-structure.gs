@@ -9,9 +9,7 @@ var CONFIG_KEY = "pf:config";
  * @return {?object}
  */
 function readConfig() {
-	var raw = PropertiesService.getDocumentProperties().getProperty(
-		CONFIG_KEY,
-	);
+	var raw = PropertiesService.getDocumentProperties().getProperty(CONFIG_KEY);
 	if (!raw) return null;
 	var config;
 	try {
@@ -90,14 +88,14 @@ function detectState() {
 
 	var expected = config.sonnets * LINES_PER_SONNET;
 	var structureOk =
-		parsed.state === "parsed" &&
-		parsed.sonnets.length === config.sonnets;
+		parsed.state === "parsed" && parsed.sonnets.length === config.sonnets;
 	var boundCount = Object.keys(readBoundSlots(doc)).length;
 	var boundInfo = {
 		format: config.format,
 		masterSource: config.master,
 		sonnetCount: config.sonnets,
 		lineCount: expected,
+		groups: buildGroups(config),
 	};
 
 	if (structureOk && boundCount >= expected) {
@@ -170,9 +168,7 @@ function createTemplate(format, sonnets, options) {
 			heads[String(s)] = heading;
 
 			for (var l = 1; l <= LINES_PER_SONNET; l++) {
-				var paragraph = body.appendParagraph(
-					placeholder(s, l),
-				);
+				var paragraph = body.appendParagraph(placeholder(s, l));
 				slots[slotKey(s, l)] = paragraph;
 				if (endsStanza(l, layout)) {
 					body.appendParagraph("");
@@ -330,10 +326,7 @@ function repairStructure() {
 		}
 		var rows = readParagraphs(doc);
 		var parsed = parseStructure(parserInput(rows));
-		if (
-			parsed.state !== "parsed" ||
-			parsed.sonnets.length !== config.sonnets
-		) {
+		if (parsed.state !== "parsed" || parsed.sonnets.length !== config.sonnets) {
 			throw apiError_(
 				"PARSE_FAILED",
 				parsed.reason ||
@@ -346,8 +339,7 @@ function repairStructure() {
 		for (var s = 0; s < parsed.sonnets.length; s++) {
 			var sonnet = parsed.sonnets[s];
 			for (var l = 0; l < sonnet.lines.length; l++) {
-				slots[slotKey(s + 1, l + 1)] =
-					rows[sonnet.lines[l].index].paragraph;
+				slots[slotKey(s + 1, l + 1)] = rows[sonnet.lines[l].index].paragraph;
 			}
 			if (sonnet.headingIndex !== null) {
 				heads[String(s + 1)] = rows[sonnet.headingIndex].paragraph;

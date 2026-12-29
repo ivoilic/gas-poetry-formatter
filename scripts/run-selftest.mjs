@@ -38,7 +38,7 @@ function fakeProperties() {
 
 const fileNames = (await readdir(gasDir))
 	.filter((name) => name.endsWith(".gs"))
-	.sort();
+	.toSorted();
 
 const parts = [];
 for (const name of fileNames) {
