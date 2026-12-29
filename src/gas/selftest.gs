@@ -41,6 +41,7 @@ function runSelfTests(options) {
 	testGroups(assert, assertEqual, expectThrow);
 	testParser(assert, assertEqual);
 	testAnalysis(assert, assertEqual, expectThrow);
+	testLineEquality(assert, assertEqual);
 	testMisc(assert, assertEqual);
 	if (opts.baseline) testBaseline(assert, assertEqual, expectThrow);
 
@@ -402,6 +403,58 @@ function testAnalysis(assert, assertEqual, expectThrow) {
 		},
 		"INVALID_MASTER_ORDER",
 		"rejects unknown master order",
+	);
+}
+
+/**
+ * Line equality is typographic: punctuation, case and whitespace are ignored,
+ * but real word changes still propagate.
+ *
+ * @param {function} assert
+ * @param {function} assertEqual
+ */
+function testLineEquality(assert, assertEqual) {
+	assertEqual(
+		normalizeLine("His flames are joyes, his might."),
+		normalizeLine("His flames are joyes, his might,"),
+		"punctuation is ignored",
+	);
+	assertEqual(
+		normalizeLine("Ran mojih bo spomin"),
+		normalizeLine("ran mojih bo spomin!"),
+		"case is ignored",
+	);
+	assertEqual(normalizeLine("a\t  b"), "a b", "whitespace collapses");
+	assert(
+		!sameLine("Immensitie", "Immensity"),
+		"spelling variants are different",
+	);
+	assert(
+		sameLine(
+			"Is to leave all, and take the threed of Love.",
+			"Is to leave all, and take the threed of Love,",
+		),
+		"seam punctuation is typographic",
+	);
+
+	var config = normalizeFormatOptions("crown", 7, {});
+	var texts = syncedTexts(config);
+	var baseline = { v: 1, slots: clone(texts) };
+
+	var typographic = clone(texts);
+	typographic["1:14"] = texts["1:14"] + ".";
+	assertEqual(
+		analyzeStructure(config, typographic, baseline, null).autoChanges.length,
+		0,
+		"punctuation-only edit is not a change",
+	);
+
+	var word = clone(texts);
+	word["1:14"] = texts["1:14"] + " amended";
+	assertEqual(
+		analyzeStructure(config, word, baseline, null).autoChanges.length,
+		1,
+		"word edit still propagates",
 	);
 }
 

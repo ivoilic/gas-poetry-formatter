@@ -33,6 +33,8 @@ calling the MVP done.
       apply is blocked until a radio is chosen, then the chosen text wins.
 - [ ] Closing line: editing sonnet 1 line 1 updates sonnet 7 line 14.
 - [ ] Clearing a linked line warns (`BLANKING`) but is applied when confirmed.
+- [ ] A punctuation-only seam edit (`Love.` → `Love,`) is treated as in sync; a
+      word change (`Immensitie` → `Immensity`) is offered as a change.
 
 ## Sync (heroic)
 

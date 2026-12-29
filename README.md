@@ -1,6 +1,6 @@
 # GAS Poetry Formatter
 
-A Google Docs add-on for **Crown of Sonnets** and **Heroic Crown of Sonnets**.
+A Google Docs add-on for various poetry for**Crown of Sonnets** and **Heroic Crown of Sonnets**.
 It keeps the linked lines of the crown identical and generates the master sonnet,
 without leaving the document.
 
@@ -94,7 +94,7 @@ pnpm run typecheck
 pnpm run lint
 pnpm run format
 pnpm test          # self-tests + integration smoke + public-domain poem fixtures
-pnpm run test:gas  # runs src/gas/selftest.gs in Node (167 assertions)
+pnpm run test:gas  # runs src/gas/selftest.gs in Node
 ```
 
 The Vite dev server uses `src/web/lib/mock-server.ts` when `google.script.run` is

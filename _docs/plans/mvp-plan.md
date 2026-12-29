@@ -1,6 +1,6 @@
 # MVP Plan — Poetry Formatter (Crown & Heroic Crown of Sonnets)
 
-Status: draft for review
+Status: implemented (pending real-document E2E)
 Last updated: 2025-12-29
 Decided: container-bound script + menu/dialog (§3) · bidirectional sync (§5) ·
 user-selectable sonnet counts (§2.4) · stanza layout (§2.5) · arbitrary documents
@@ -745,3 +745,38 @@ variant is an input in the UI.
    continuous (§2.5).
 
 No open questions remain for the MVP.
+
+## 14. Implementation status
+
+Built and committed. Verified locally with `pnpm test`, `pnpm run lint`,
+`pnpm run typecheck`, and `pnpm run build`.
+
+- Server: formats/groups, parser, binding, config, chunked baseline, sync with
+  conflicts, API envelope, menu + dialog, self-tests.
+- Client: typed API client with mock fallback, template cards with all option
+  inputs, structure confirmation, linked-line map, sync preview with conflict
+  resolution, US English copy.
+- Tests: 174 pure assertions, 26 integration checks against a fake document
+  model, and fixture tests over Donne's _La Corona_ (7), Wroth's _A Crown of
+  Sonnets Dedicated to Love_ (14), and a constructed 15-sonnet heroic version of
+  Wroth.
+
+### Deviations from this plan (both deliberate)
+
+1. **Templates seed the baseline with their placeholder texts** (§5.3), so the
+   first preview is empty instead of replacing one placeholder with another.
+2. **Line equality is typographic** (`normalizeLine`) rather than exact: real
+   crowns adapt punctuation and capitalisation at every seam (`"…might."` /
+   `"…might,"`, `"Ran …"` / `"ran …"`). Without this, binding Donne or Wroth
+   proposed rewriting every seam. Word-level edition variants
+   (`Immensitie`/`Immensity`) still surface as changes.
+
+The fixture work changed one product decision, not just the tests: exact
+equality would have "corrected" the punctuation poets deliberately vary at
+seams.
+
+### Not built (blocked or post-MVP)
+
+- Real-document E2E (`_docs/e2e-checklist.md`): needs binding the project to a
+  document and `clasp push` with the owner's authorization.
+- Editor Add-on packaging, sidebar, resize/extend, i18n, quick-sync menu actions.
