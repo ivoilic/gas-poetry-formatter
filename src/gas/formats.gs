@@ -54,6 +54,36 @@ function parseSlotKey(key) {
 	return { sonnet: Number(parts[0]), line: Number(parts[1]) };
 }
 
+var LINE_PUNCTUATION_RE = /[^\p{L}\p{N}\s']/gu;
+
+/**
+ * Comparison form for a line: case-, punctuation- and whitespace-insensitive.
+ *
+ * Crowns conventionally repeat a line at a seam with the punctuation and
+ * capitalisation adapted to its new position ("...might." / "...might,"), so
+ * typographic equality is what "the same line" means. Words are never
+ * normalised: "Immensitie" and "Immensity" still differ.
+ *
+ * @param {string} text
+ * @return {string}
+ */
+function normalizeLine(text) {
+	return String(text == null ? "" : text)
+		.toLowerCase()
+		.replace(LINE_PUNCTUATION_RE, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ * @return {boolean}
+ */
+function sameLine(a, b) {
+	return normalizeLine(a) === normalizeLine(b);
+}
+
 /**
  * @param {{sonnet: number, line: number}} a
  * @param {{sonnet: number, line: number}} b

@@ -54,6 +54,9 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
   mock must not re-implement linkage.
 - **Sync safety:** decide against one snapshot, write only changed lines, hold the
   script lock, and require a matching fingerprint.
+- **Line equality is typographic** (`normalizeLine` in `formats.gs`): case,
+  punctuation, and whitespace are ignored so seam variants survive. Do not
+  compare lines with `===` in sync or inference paths.
 - **Config and baseline live in document properties** (`pf:config`,
   `pf:baseline:v1:*`, chunked at 8 KB). Changing their shape is a schema
   migration.
@@ -73,10 +76,15 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - Add shadcn components with `pnpm dlx shadcn@latest add <component>` (Base UI
   primitives). Check that generated imports use `@/lib/utils`, not the registry's
   `cn` package.
-- Run `pnpm run test:gas`, `pnpm run lint`, and `pnpm run typecheck` before
-  committing.
+- Run `pnpm test`, `pnpm run lint`, and `pnpm run typecheck` before committing.
 - Do not commit `.clasp.json`, `dist/`, or credentials.
+
+## Tests and Examples
+
+- Never use real poetry examples or lorem ipsum in placeholders.
+- For testing only use English poems that are in the public domain. Do not use translations.
 
 ## Communication
 
-- Write code review comments in Japanese.
+- Write code review comments and all documentation in US English
+- Do not use Japanese. If you find any Japanese text replace it with English.

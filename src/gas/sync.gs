@@ -46,7 +46,7 @@ function analyzeStructure(config, texts, baseline, resolutions) {
 			var text = texts[key] == null ? "" : texts[key];
 			var base = baseline ? baseline.slots[key] : undefined;
 			memberViews.push({ slot: slot, key: key, text: text });
-			if (baseline && base !== undefined && text !== base) {
+			if (baseline && base !== undefined && !sameLine(text, base)) {
 				changed.push({ slot: slot, key: key, text: text });
 			}
 		}
@@ -82,7 +82,7 @@ function analyzeStructure(config, texts, baseline, resolutions) {
 		if (winner) {
 			for (var v = 0; v < memberViews.length; v++) {
 				var view = memberViews[v];
-				if (view.text === winner.text) {
+				if (sameLine(view.text, winner.text)) {
 					skipped++;
 					continue;
 				}
@@ -155,8 +155,9 @@ function distinctTexts(changed) {
 	var out = [];
 	for (var i = 0; i < changed.length; i++) {
 		var text = changed[i].text;
-		if (seen[text]) continue;
-		seen[text] = true;
+		var key = normalizeLine(text);
+		if (seen[key]) continue;
+		seen[key] = true;
 		out.push({ slot: changed[i].slot, text: text });
 	}
 	return out;

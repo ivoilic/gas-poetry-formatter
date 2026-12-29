@@ -233,7 +233,7 @@ function inferFormat(sonnets) {
 function sameLines(a, b) {
 	if (a.length !== b.length) return false;
 	for (var i = 0; i < a.length; i++) {
-		if (String(a[i]).trim() !== String(b[i]).trim()) return false;
+		if (!sameLine(a[i], b[i])) return false;
 	}
 	return true;
 }

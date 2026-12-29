@@ -443,6 +443,12 @@ Compare each group member's current text with its baseline value:
   holds it; apply requires `resolutions[groupKey] = slotKey` for each one and
   fails with `CONFLICT` otherwise. UI default selection is the group's first
   member (authoring order), chosen explicitly by the user, never silently.
+- **Line equality is typographic**: `normalizeLine` lowercases, strips
+  punctuation, and collapses whitespace, so `"…Lovers might."` and `"…Lovers
+might,"` are the same line. Crowns adapt capitalisation and punctuation at every
+  seam, and the app must preserve that rather than "fix" it. Word-level variants
+  (`Immensitie`/`Immensity`) still count as differences and are surfaced in the
+  preview.
 - Clearing a line is a change like any other; if the winner is whitespace-only
   while peers had text, preview emits a `blanking` warning.
 - Placeholder text (`[Sonnet 3 - Line 1]`) is ordinary text for this comparison,
@@ -658,6 +664,11 @@ Docs loop.
 - Baseline store has its own self-test with a >9 KB fixture to exercise chunking,
   plus a >64 KB fixture expecting the explicit quota error, and a shrink case
   that must delete surplus chunks.
+- `scripts/run-poem-tests.mjs` parses real public-domain English crowns and
+  asserts their structure, seam variants, canonical adoption, propagation,
+  conflicts and heading variants: Donne's _La Corona_ (7), Wroth's _A Crown of
+  Sonnets Dedicated to Love_ (14), and a constructed 15-sonnet heroic version of
+  Wroth. Provenance and edition variants: `tests/fixtures/README.md`.
 - `scripts/integration-smoke.mjs` drives the server functions against a fake
   document object model: template render → bind → preview → apply, bidirectional
   propagation, conflict resolution, stale fingerprints, heroic master links, ring

@@ -1,4 +1,4 @@
-# Poetry Formatter
+# GAS Poetry Formatter
 
 A Google Docs add-on for **Crown of Sonnets** and **Heroic Crown of Sonnets**.
 It keeps the linked lines of the crown identical and generates the master sonnet,
@@ -44,6 +44,9 @@ master order (`last` default, `first`).
   its own structure along.
 - Only changed lines are written, inside a script lock, with a content
   fingerprint so a document edited mid-flow is rejected rather than clobbered.
+- Line equality is **typographic**: case, punctuation, and whitespace are
+  ignored, because crowns adapt the repeated line's punctuation and capitalisation
+  at each seam. Word changes still sync.
 
 ## Setup
 
@@ -90,6 +93,7 @@ pnpm run push      # build + clasp push --force
 pnpm run typecheck
 pnpm run lint
 pnpm run format
+pnpm test          # self-tests + integration smoke + public-domain poem fixtures
 pnpm run test:gas  # runs src/gas/selftest.gs in Node (167 assertions)
 ```
 
