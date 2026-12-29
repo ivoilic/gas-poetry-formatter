@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Poetry Formatter — Crown of Sonnets for Google Docs</title>
+		<meta
+			name="description"
+			content="A Google Docs add-on that keeps the linked lines of Crown of Sonnets and Heroic Crown of Sonnets in sync, and generates the master sonnet."
+		/>
+		<style>
+			:root {
+				color-scheme: light;
+				--fg: #1f2328;
+				--muted: #59636e;
+				--bg: #ffffff;
+				--surface: #f6f8fa;
+				--border: #d1d9e0;
+				--accent: #1f57c3;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.6 system-ui,
+					-apple-system,
+					"Segoe UI",
+					sans-serif;
+			}
+			main {
+				max-width: 720px;
+				margin: 0 auto;
+				padding: 48px 24px 72px;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				margin-bottom: 32px;
+			}
+			header img {
+				width: 64px;
+				height: 64px;
+			}
+			h1 {
+				font-size: 32px;
+				line-height: 1.2;
+				margin: 0;
+			}
+			h2 {
+				font-size: 20px;
+				margin-top: 40px;
+			}
+			p,
+			li {
+				color: var(--fg);
+			}
+			.lead {
+				font-size: 18px;
+				color: var(--muted);
+				margin: 8px 0 0;
+			}
+			ul {
+				padding-left: 20px;
+			}
+			li {
+				margin: 6px 0;
+			}
+			code {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 5px;
+				padding: 1px 5px;
+				font-size: 14px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				padding: 20px;
+				margin: 24px 0;
+			}
+			a {
+				color: var(--accent);
+			}
+			footer {
+				margin-top: 48px;
+				padding-top: 16px;
+				border-top: 1px solid var(--border);
+				color: var(--muted);
+				font-size: 14px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<header>
+				<img
+					src="_docs/marketplace/assets/logo-128.png"
+					alt="Poetry Formatter logo"
+				/>
+				<div>
+					<h1>Poetry Formatter</h1>
+					<p class="lead">
+						Crown of Sonnets and Heroic Crown of Sonnets, formatted inside
+						Google Docs.
+					</p>
+				</div>
+			</header>
+
+			<div class="card">
+				<p>
+					Poetry Formatter is a Google Docs editor add-on. It keeps the linked
+					lines of a crown identical, generates the master sonnet of a heroic
+					crown, and can start a template with clear placeholders in an empty
+					document.
+				</p>
+				<p>
+					Free. Works with any Google account. Your poems never leave your
+					document.
+				</p>
+			</div>
+
+			<h2>What it does</h2>
+			<ul>
+				<li>
+					<strong>Crown of Sonnets</strong> — any number of sonnets (default 7);
+					each closing line becomes the next opening line, and the last closes
+					the ring.
+				</li>
+				<li>
+					<strong>Heroic Crown</strong> — authored sonnets plus a master sonnet
+					built from their linking lines, in closing-line or opening-line order.
+				</li>
+				<li>
+					<strong>Templates</strong> with explicit
+					<code>[Sonnet N - Line M]</code> placeholders — never sample poetry.
+				</li>
+				<li>
+					<strong>Works with existing poems</strong> that already parse as
+					sonnets of 14 lines.
+				</li>
+				<li>
+					<strong>Format / Auto Format</strong> — format on demand, or let the
+					open sidebar keep linked lines in sync as you write.
+				</li>
+				<li>
+					<strong>Character counts</strong> and colour-coded links in the line
+					grid.
+				</li>
+			</ul>
+
+			<h2>How it works</h2>
+			<p>
+				The add-on adds a <em>Poetry Formatter</em> submenu under
+				<strong>Extensions</strong> in Google Docs and opens a sidebar. Line
+				identity comes from parsing the document; only changed lines are
+				written, and conflicts are always shown before anything is overwritten.
+			</p>
+
+			<h2>Links</h2>
+			<ul>
+				<li>
+					<a href="https://github.com/ivoilic/gas-poetry-formatter"
+						>Source code</a
+					>
+				</li>
+				<li>
+					<a href="https://github.com/ivoilic/gas-poetry-formatter/issues"
+						>Support</a
+					>
+				</li>
+				<li><a href="./privacy.html">Privacy policy</a></li>
+				<li><a href="./terms.html">Terms of service</a></li>
+			</ul>
+
+			<footer>
+				Poetry Formatter is open source under the MIT license. The crown icon is
+				a public-domain illustration from Wikimedia Commons (Debrett's
+				Illustrated Peerage, 1865).
+			</footer>
+		</main>
+	</body>
+</html>

@@ -6,6 +6,7 @@ without leaving the document.
 
 > Plan and design decisions: [`_docs/plans/mvp-plan.md`](_docs/plans/mvp-plan.md)
 > Manual test checklist: [`_docs/e2e-checklist.md`](_docs/e2e-checklist.md)
+> Marketplace publishing: [`_docs/marketplace/publish-runbook.md`](_docs/marketplace/publish-runbook.md)
 
 ## What it does
 
@@ -98,8 +99,8 @@ Requirements: Node 20+, pnpm 10+, and a Google account.
 
 > The add-on is installed per Google account, not per document. Later
 > `clasp push` runs are live for the test deployment without reinstalling.
-> The add-on icon is a CC0 crown image hosted on Wikimedia Commons (see
-> `src/gas/appsscript.json`); it is only a URL in the manifest.
+> The add-on icon is a public-domain heraldic crown from Wikimedia Commons
+> (Debrett's Illustrated Peerage, 1865; see `src/gas/appsscript.json`).
 > Document configuration and the sync baseline live in each document's
 > properties, so copies of a poem carry their own structure.
 

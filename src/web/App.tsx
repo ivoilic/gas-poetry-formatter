@@ -31,6 +31,10 @@ import {
 import { api, usingMockServer } from "@/lib/gas-api";
 import { useAutoSync } from "@/lib/use-auto-sync";
 
+const hideMockBanner =
+	typeof window !== "undefined" &&
+	new URLSearchParams(window.location.search).get("banner") === "0";
+
 export default function App() {
 	const machine = useMemo(() => createFormatterMachine(api), []);
 	const [snapshot, send] = useMachine(machine);
@@ -69,7 +73,7 @@ export default function App() {
 
 	return (
 		<main className="mx-auto flex min-h-svh w-full max-w-[320px] flex-col gap-2 p-3 text-sm">
-			{usingMockServer ? (
+			{usingMockServer && !hideMockBanner ? (
 				<Alert>
 					<TriangleAlert aria-hidden />
 					<AlertTitle>Preview data</AlertTitle>
