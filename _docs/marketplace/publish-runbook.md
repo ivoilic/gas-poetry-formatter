@@ -62,12 +62,20 @@ before the listing can be public — see step 5.
 In Cloud Console → **APIs & Services → Enable APIs → Google Workspace
 Marketplace SDK**, then open **Marketplace SDK → App configuration**:
 
-1. **Docs add-on**, filled as:
+1. **Docs add-on** (editor add-on), filled as:
    - **Project Script ID**: `1ka2OeL43iJ0a6qiIb96HrQOQ8sB7J-YrMRZwBMqlZkx25zBJAuxHlT84`
    - **Script version**: `2` (the numeric version, not the deployment ID)
+
+   Editor add-ons use **script ID + numeric version**. The **Deployment ID** field
+   belongs to the _Google Workspace add-on_ integration (card-based); this project
+   is an editor add-on, so it should stay empty. Verified via the Apps Script API:
+   deployment `AKfycbyOi…` exists, points at version 2, and has one `ADD_ON`
+   entry point — if the editor form ever asks for it, that is the correct value,
+   and a truncated paste is the usual cause of "Failed to get details".
    - **OAuth Scopes**: keep `userinfo.email` / `userinfo.profile`, and add
      `https://www.googleapis.com/auth/documents.currentonly` and
      `https://www.googleapis.com/auth/script.container.ui`.
+
 2. Store listing (copy in `listing.md`): name, descriptions, category
    Productivity, free, all regions, support/privacy/terms URLs, 128×128 icon,
    1280×800 screenshots.
