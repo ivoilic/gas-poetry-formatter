@@ -7,7 +7,7 @@ cannot be scripted from this repo).
 | Item                      | Value                                                                        |
 | :------------------------ | :--------------------------------------------------------------------------- |
 | Apps Script project       | `1ka2OeL43iJ0a6qiIb96HrQOQ8sB7J-YrMRZwBMqlZkx25zBJAuxHlT84`                  |
-| Version                   | `1` — "Poetry Formatter 1.0.0"                                               |
+| Version                   | `2` — "Poetry Formatter 1.0.1 (post-GCP link)"                               |
 | Marketplace deployment ID | `AKfycbyOiZrljUzGOiDna6n8omNGbpz0ZCIucfhiZ9DoVvxnQ9Tg9Hj1dQvC5gknEBtuvG61hA` |
 | Store listing copy        | [`listing.md`](listing.md)                                                   |
 | Logo                      | `assets/logo-128.png`                                                        |
