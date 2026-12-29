@@ -180,8 +180,20 @@ export async function mockCall<T>(name: string, args: unknown[]): Promise<T> {
 		case "apiBindStructure":
 			state = "bound";
 			return { slotsCreated: 98 } as T;
-		case "apiPreviewSync":
-			return syncPreview() as T;
+		case "apiPreviewSync": {
+			// Mirror the server contract (autoChanges), which the client maps.
+			const preview = syncPreview();
+			return {
+				format: preview.format,
+				masterSource: preview.masterSource,
+				fingerprint: preview.fingerprint,
+				baseline: preview.baseline,
+				autoChanges: preview.changes,
+				conflicts: preview.conflicts,
+				groups: preview.groups,
+				warnings: preview.warnings,
+			} as T;
+		}
 		case "apiApplySync":
 			return {
 				applied: syncPreview().changes.length,

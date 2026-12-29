@@ -80,7 +80,8 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - Add shadcn components with `pnpm dlx shadcn@latest add <component>` (Base UI
   primitives). Check that generated imports use `@/lib/utils`, not the registry's
   `cn` package.
-- Run `pnpm test`, `pnpm run lint`, and `pnpm run typecheck` before committing.
+- Run `pnpm test` (web machine/UI, GAS self-tests, integration, poem fixtures),
+  `pnpm run lint`, and `pnpm run typecheck` before committing.
 - Do not commit `.clasp.json`, `dist/`, or credentials.
 
 ## Tests and Examples

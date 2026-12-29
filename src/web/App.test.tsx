@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Renders the dialog against the browser mock server (no Apps Script).
+ * The mock reads ?mock= at import time, so each test re-imports the app.
+ */
+async function renderApp(mock: string) {
+	vi.resetModules();
+	window.history.replaceState({}, "", `/?mock=${mock}`);
+	const { default: App } = await import("./App");
+	return render(<App />);
+}
+
+afterEach(() => {
+	window.history.replaceState({}, "", "/");
+});
+
+describe("App with the mock server", () => {
+	it("offers both templates in an empty document", async () => {
+		await renderApp("empty");
+		expect(await screen.findByText("Crown of Sonnets")).toBeTruthy();
+		expect(screen.getByText("Heroic Crown of Sonnets")).toBeTruthy();
+		expect(screen.getByText("Create Crown template")).toBeTruthy();
+		expect(screen.getByText("Create Heroic template")).toBeTruthy();
+	});
+
+	it("shows the sonnet count and layout inputs with standard defaults", async () => {
+		await renderApp("empty");
+		const counts = await screen.findAllByRole("spinbutton");
+		expect(counts).toHaveLength(2);
+		expect((counts[0] as HTMLInputElement).value).toBe("7");
+		expect((counts[1] as HTMLInputElement).value).toBe("15");
+		expect(screen.getAllByLabelText("Stanza layout")).toHaveLength(2);
+		expect(
+			screen.getByText(/9 sonnets × 14 lines|7 sonnets × 14 lines/),
+		).toBeTruthy();
+	});
+
+	it("asks for confirmation when a structure is detected", async () => {
+		await renderApp("parsed");
+		expect(
+			await screen.findByText("We found 7 sonnets × 14 lines"),
+		).toBeTruthy();
+		expect(screen.getByText("Confirm structure")).toBeTruthy();
+		expect(screen.getByText("First line")).toBeTruthy();
+	});
+
+	it("renders the linked-line map for a bound document", async () => {
+		await renderApp("bound");
+		expect(await screen.findByText("Linked lines")).toBeTruthy();
+		expect(screen.getByText("Preview sync")).toBeTruthy();
+		expect(screen.getByText("Ready to sync")).toBeTruthy();
+	});
+
+	it("prompts to rebuild when the structure drifted", async () => {
+		await renderApp("drift");
+		expect(await screen.findByText("Structure changed")).toBeTruthy();
+		expect(screen.getAllByText("Rebuild structure").length).toBeGreaterThan(0);
+		expect(screen.queryByText("Preview sync")).toBeNull();
+	});
+
+	it("explains an unsupported document", async () => {
+		await renderApp("unsupported");
+		expect(await screen.findByText("No sonnet structure found")).toBeTruthy();
+		expect(screen.getByText("Check again")).toBeTruthy();
+	});
+
+	it("shows conflicts and blocks apply until resolved", async () => {
+		await renderApp("conflict");
+		fireEvent.click(await screen.findByText("Preview sync"));
+		expect(await screen.findByText("Edited differently")).toBeTruthy();
+		const apply = screen.getByRole("button", { name: /^Apply/ });
+		expect((apply as HTMLButtonElement).disabled).toBe(true);
+
+		const choices = screen.getAllByRole("radio");
+		expect(choices.length).toBeGreaterThan(0);
+		fireEvent.click(choices[0]);
+		expect((apply as HTMLButtonElement).disabled).toBe(false);
+	});
+});

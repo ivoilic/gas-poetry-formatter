@@ -676,8 +676,8 @@ Docs loop.
   document object model: template render → bind → preview → apply, bidirectional
   propagation, conflict resolution, stale fingerprints, heroic master links, ring
   closure, arbitrary-doc binding, and drift. It runs in `pnpm test`.
-- Optional `vitest` for pure web utils (envelope unwrapping, change-list
-  formatting, mock fixtures) — cheap, no GAS needed.
+- `vitest` covers the XState machine transitions and the dialog rendering
+  against the mock server (`test:web`); no GAS needed.
 - Manual E2E checklist (`_docs/e2e-checklist.md`), required before sign-off:
   reload doc → menu present → empty doc → template (standard 7, 4/4/4/2) → type
   lines → sync → verify links → edit the **second** copy of a linked line and
