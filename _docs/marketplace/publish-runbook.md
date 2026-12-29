@@ -8,7 +8,7 @@ cannot be scripted from this repo).
 | :------------------------ | :--------------------------------------------------------------------------- |
 | Apps Script project       | `1ka2OeL43iJ0a6qiIb96HrQOQ8sB7J-YrMRZwBMqlZkx25zBJAuxHlT84`                  |
 | Version                   | `1` — "Poetry Formatter 1.0.0"                                               |
-| Marketplace deployment ID | `AKfycbyAqNd9Pf30E9jfD4szKX2-d2VGFlB6-Jh14j5H-DIImuX8qhjlEcIQdHDgwJy2RUS0dA` |
+| Marketplace deployment ID | `AKfycbyOiZrljUzGOiDna6n8omNGbpz0ZCIucfhiZ9DoVvxnQ9Tg9Hj1dQvC5gknEBtuvG61hA` |
 | Store listing copy        | [`listing.md`](listing.md)                                                   |
 | Logo                      | `assets/logo-128.png`                                                        |
 | Screenshots               | `assets/screenshot-*.png` (replace with real Docs captures first)            |
@@ -28,27 +28,18 @@ The domain owner confirmed `ivoilic.github.io` for Google. If Search Console
 asks for an HTML verification file or meta tag, add it to the repo root and push
 — Pages redeploys automatically.
 
-## 1. Link the standard Google Cloud project — PROJECT READY, LINK MANUAL
+## 1. Link the standard Google Cloud project — DONE
 
-Created with the active gcloud account (`ilicivo@gmail.com`):
+Linked to the Apps Script project and verified: `pnpm run push` succeeded after
+the switch, and a fresh version/deployment was created against the linked project:
 
 ```
 Project ID:     poetry-formatter-52a89e
 Project number: 70750041154
 Enabled:        script.googleapis.com, appsmarket-component.googleapis.com
+Version:        2
+Deployment:     AKfycbyOiZrljUzGOiDna6n8omNGbpz0ZCIucfhiZ9DoVvxnQ9Tg9Hj1dQvC5gknEBtuvG61hA
 ```
-
-Linking the Apps Script project to a Cloud project has no public API, so this one
-click is manual:
-
-1. Open the script editor: `pnpm run open`.
-2. **Project Settings → Google Cloud Platform (GCP) Project → Change project.**
-3. Enter `poetry-formatter-52a89e` and confirm.
-4. Reload the console: `https://console.cloud.google.com/?project=poetry-formatter-52a89e`
-
-After linking, `clasp push` keeps working (Apps Script API is enabled), and the
-consent screen / Marketplace SDK configuration below apply to this project. The
-existing version/deployment are unchanged.
 
 ## 2. OAuth consent screen
 
@@ -86,6 +77,7 @@ deployment ID in the SDK config updated:
 pnpm run push
 pnpm exec clasp create-version "Poetry Formatter 1.0.x"
 pnpm exec clasp create-deployment --versionNumber <n> --description "Poetry Formatter 1.0.x"
+# then update the deployment ID in the Marketplace SDK app configuration
 ```
 
 ## 5. OAuth verification (the long pole)
