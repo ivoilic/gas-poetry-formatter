@@ -62,7 +62,12 @@ before the listing can be public — see step 5.
 In Cloud Console → **APIs & Services → Enable APIs → Google Workspace
 Marketplace SDK**, then open **Marketplace SDK → App configuration**:
 
-1. **Docs add-on**, using the deployment ID above (not the `@HEAD` one).
+1. **Docs add-on**, filled as:
+   - **Project Script ID**: `1ka2OeL43iJ0a6qiIb96HrQOQ8sB7J-YrMRZwBMqlZkx25zBJAuxHlT84`
+   - **Script version**: `2` (the numeric version, not the deployment ID)
+   - **OAuth Scopes**: keep `userinfo.email` / `userinfo.profile`, and add
+     `https://www.googleapis.com/auth/documents.currentonly` and
+     `https://www.googleapis.com/auth/script.container.ui`.
 2. Store listing (copy in `listing.md`): name, descriptions, category
    Productivity, free, all regions, support/privacy/terms URLs, 128×128 icon,
    1280×800 screenshots.
