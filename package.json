@@ -3,6 +3,8 @@
 	"version": "0.1.0",
 	"private": true,
 	"description": "Google Docs add-on for Crown of Sonnets and Heroic Crown of Sonnets formatting.",
+	"license": "MIT",
+	"author": "Ivo Ilić",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",

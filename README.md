@@ -158,3 +158,7 @@ scripts/run-selftest.mjs  Node harness for the self-tests
 - The UI is US English.
 - Auto Format runs only while the panel is open (a closed panel cannot poll).
 - Formatting needs each sonnet to have exactly 14 non-empty lines at that moment.
+
+## License
+
+MIT © Ivo Ilić — see [LICENSE](LICENSE).
