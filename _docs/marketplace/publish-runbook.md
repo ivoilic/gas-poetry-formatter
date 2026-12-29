@@ -13,21 +13,20 @@ cannot be scripted from this repo).
 | Logo                      | `assets/logo-128.png`                                                        |
 | Screenshots               | `assets/screenshot-*.png` (replace with real Docs captures first)            |
 
-## 0. Host the homepage, privacy policy, and terms
+## 0. Host the homepage, privacy policy, and terms — DONE
 
-The repo root now contains `index.html`, `privacy.html`, `terms.html`, and
-`.nojekyll`.
+GitHub Pages is enabled from `main` / root, and the site is live:
 
-1. GitHub → repo → **Settings → Pages** → Source: **Deploy from a branch** →
-   Branch `main`, folder `/ (root)` → Save.
-2. Wait for the deployment; check:
-   - `https://ivoilic.github.io/gas-poetry-formatter/`
-   - `https://ivoilic.github.io/gas-poetry-formatter/privacy.html`
-   - `https://ivoilic.github.io/gas-poetry-formatter/terms.html`
-3. In [Google Search Console](https://search.google.com/search-console), add
-   property `https://ivoilic.github.io/` (URL prefix) and verify it (Google
-   provides an HTML file or meta tag; tell me and I'll commit it). OAuth
-   verification requires ownership of the privacy-policy/homepage domain.
+- https://ivoilic.github.io/gas-poetry-formatter/
+- https://ivoilic.github.io/gas-poetry-formatter/privacy.html
+- https://ivoilic.github.io/gas-poetry-formatter/terms.html
+
+`.nojekyll` keeps the `_docs` asset paths working, so the 128 px icon is served
+at `.../_docs/marketplace/assets/logo-128.png` (verified 200, image/png).
+
+The domain owner confirmed `ivoilic.github.io` for Google. If Search Console
+asks for an HTML verification file or meta tag, add it to the repo root and push
+— Pages redeploys automatically.
 
 ## 1. Link a standard Google Cloud project
 
