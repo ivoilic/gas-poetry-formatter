@@ -159,6 +159,15 @@ scripts/run-selftest.mjs  Node harness for the self-tests
 - Auto Format runs only while the panel is open (a closed panel cannot poll).
 - Formatting needs each sonnet to have exactly 14 non-empty lines at that moment.
 
+## Credits
+
+This project started from
+[YunosukeYoshino/google-apps-script-starter](https://github.com/YunosukeYoshino/google-apps-script-starter),
+a Google Apps Script starter template with React, TypeScript, Vite, Tailwind CSS,
+and shadcn/ui. The starter was converted to pnpm and to a Docs Editor Add-on, and
+the Poetry Formatter app was built on top. See the original repository for its
+license and attribution.
+
 ## License
 
 MIT © Ivo Ilić — see [LICENSE](LICENSE).
