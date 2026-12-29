@@ -1,30 +1,40 @@
 /**
- * GETリクエストに対するレスポンスを返します。
+ * Menu and dialog entry points for the container-bound app.
+ *
+ * This is a bound script: no doGet, no web app deployment. The menu is added on
+ * every document open and the UI runs in a modal dialog on the active document.
  */
-function doGet() {
-	return HtmlService.createHtmlOutputFromFile("index")
-		.setTitle("GAS Web App")
-		.addMetaTag("viewport", "width=device-width, initial-scale=1");
+
+/**
+ * Simple trigger: builds the Poetry Formatter menu.
+ */
+function onOpen() {
+	DocumentApp.getUi()
+		.createMenu("Poetry Formatter")
+		.addItem("Open Poetry Formatter", "openFormatter")
+		.addSeparator()
+		.addItem("About", "showAbout")
+		.addToUi();
 }
 
 /**
- * サーバー時刻を返します。ブラウザから google.script.run で呼び出されます。
- * @return {string} 現在の日時文字列
+ * Opens the React dialog against the active document.
  */
-function getServerTime() {
-	return new Date().toLocaleString("ja-JP");
+function openFormatter() {
+	var html = HtmlService.createHtmlOutputFromFile("index")
+		.setWidth(780)
+		.setHeight(640)
+		.setTitle("Poetry Formatter");
+	DocumentApp.getUi().showModalDialog(html, "Poetry Formatter");
 }
 
 /**
- * 名前を受け取り、挨拶メッセージを返します。
- * @param {string} name 名前
- * @return {string} 挨拶メッセージ
+ * Prebuilt about dialog.
  */
-function getGreeting(name) {
-	const normalizedName = String(name ?? "")
-		.trim()
-		.slice(0, 80);
-	const recipient = normalizedName || "world";
-
-	return `Hello, ${recipient}! ${new Date().toLocaleString("ja-JP")}`;
+function showAbout() {
+	DocumentApp.getUi().alert(
+		"Poetry Formatter\n\n" +
+			"Keeps the linked lines of a Crown of Sonnets or Heroic Crown of Sonnets in sync.\n\n" +
+			"Line identity comes from the document structure, so existing poems work too.",
+	);
 }

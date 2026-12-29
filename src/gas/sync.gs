@@ -1,0 +1,239 @@
+/**
+ * Bidirectional sync: compare the document against the last-synced baseline,
+ * decide a winner per equivalence group, and write only the lines that differ.
+ */
+
+/**
+ * @param {GoogleAppsScript.Document.Document} doc
+ * @param {object} config
+ * @return {Object<string, string>}
+ */
+function readSlotTexts(doc, config) {
+	var slots = resolveSlots(doc, config);
+	var texts = {};
+	var keys = Object.keys(slots);
+	for (var i = 0; i < keys.length; i++) {
+		texts[keys[i]] = slots[keys[i]].getText();
+	}
+	return texts;
+}
+
+/**
+ * Analyze the document and produce a preview (never writes).
+ *
+ * @param {object} config
+ * @param {Object<string, string>} texts
+ * @param {?object} baseline
+ * @param {Object<string, string>} resolutions groupKey -> slotKey
+ * @return {object}
+ */
+function analyzeStructure(config, texts, baseline, resolutions) {
+	var groups = buildGroups(config);
+	var autoChanges = [];
+	var conflicts = [];
+	var warnings = [];
+	var skipped = 0;
+	var summary = [];
+
+	for (var i = 0; i < groups.length; i++) {
+		var group = groups[i];
+		var changed = [];
+		var memberViews = [];
+
+		for (var m = 0; m < group.members.length; m++) {
+			var slot = group.members[m];
+			var key = slotKey(slot.sonnet, slot.line);
+			var text = texts[key] == null ? "" : texts[key];
+			var base = baseline ? baseline.slots[key] : undefined;
+			memberViews.push({ slot: slot, key: key, text: text });
+			if (baseline && base !== undefined && text !== base) {
+				changed.push({ slot: slot, key: key, text: text });
+			}
+		}
+
+		var distinct = distinctTexts(changed);
+		var winner = null;
+		var status = "in-sync";
+
+		if (!baseline || !baseline.slots) {
+			winner = memberViews[0];
+			status = "will-sync";
+		} else if (!changed.length || distinct.length === 1) {
+			if (distinct.length === 1 && changed.length === 1) {
+				winner = changed[0];
+				status = "will-sync";
+			}
+		} else {
+			var resolvedKey = resolutions && resolutions[group.key];
+			if (resolvedKey) {
+				winner = findMemberView(memberViews, resolvedKey);
+			}
+			if (!winner) {
+				status = "conflict";
+				conflicts.push({
+					groupKey: group.key,
+					values: distinct,
+				});
+			} else {
+				status = "will-sync";
+			}
+		}
+
+		if (winner) {
+			for (var v = 0; v < memberViews.length; v++) {
+				var view = memberViews[v];
+				if (view.text === winner.text) {
+					skipped++;
+					continue;
+				}
+				autoChanges.push({
+					slot: view.slot,
+					winner: winner.slot,
+					current: view.text,
+					next: winner.text,
+				});
+				if (!winner.text.trim() && view.text.trim()) {
+					warnings.push({
+						code: "BLANKING",
+						message:
+							"Sonnet " +
+							view.slot.sonnet +
+							" line " +
+							view.slot.line +
+							" will be cleared.",
+					});
+				}
+			}
+		}
+
+		summary.push({
+			key: group.key,
+			members: group.members,
+			status: status,
+		});
+	}
+
+	if (!baseline || !baseline.slots) {
+		warnings.unshift({
+			code: "BASELINE_INITIALIZED",
+			message:
+				"No sync history yet: the first member of each link will be treated as the source.",
+		});
+	}
+
+	return {
+		format: config.format,
+		masterSource: config.master || null,
+		fingerprint: textsFingerprint(texts),
+		baseline: baseline && baseline.slots ? "ok" : "initialized",
+		autoChanges: autoChanges,
+		conflicts: conflicts,
+		groups: summary,
+		warnings: warnings,
+		skipped: skipped,
+	};
+}
+
+/**
+ * @param {Array<{slot: object, key: string, text: string}>} views
+ * @param {string} key
+ * @return {?object}
+ */
+function findMemberView(views, key) {
+	for (var i = 0; i < views.length; i++) {
+		if (views[i].key === key) return views[i];
+	}
+	return null;
+}
+
+/**
+ * @param {Array<{slot: object, text: string}>} changed
+ * @return {Array<{slot: object, text: string}>}
+ */
+function distinctTexts(changed) {
+	var seen = {};
+	var out = [];
+	for (var i = 0; i < changed.length; i++) {
+		var text = changed[i].text;
+		if (seen[text]) continue;
+		seen[text] = true;
+		out.push({ slot: changed[i].slot, text: text });
+	}
+	return out;
+}
+
+/**
+ * Preview the next sync without writing anything.
+ * @return {object}
+ */
+function previewSync() {
+	var doc = activeDocument();
+	var config = requireBoundConfig();
+	var texts = readSlotTexts(doc, config);
+	return analyzeStructure(config, texts, loadBaseline(), null);
+}
+
+/**
+ * Apply a previewed sync.
+ *
+ * @param {string} fingerprint
+ * @param {Object<string, string>} resolutions
+ * @return {object}
+ */
+function applySync(fingerprint, resolutions) {
+	return withScriptLock(function () {
+		var doc = activeDocument();
+		var config = requireBoundConfig();
+		var texts = readSlotTexts(doc, config);
+		var preview = analyzeStructure(
+			config,
+			texts,
+			loadBaseline(),
+			resolutions || {},
+		);
+
+		if (preview.fingerprint !== fingerprint) {
+			throw apiError_(
+				"STALE",
+				"The document changed after the preview. Preview the sync again.",
+			);
+		}
+		if (preview.conflicts.length) {
+			throw apiError_(
+				"CONFLICT",
+				"Some linked lines were edited differently. Choose which text to keep.",
+			);
+		}
+
+		var slots = resolveSlots(doc, config);
+		for (var i = 0; i < preview.autoChanges.length; i++) {
+			var change = preview.autoChanges[i];
+			var key = slotKey(change.slot.sonnet, change.slot.line);
+			writeSlotText(slots[key], change.next);
+			texts[key] = change.next;
+		}
+
+		saveBaseline(texts);
+
+		return {
+			applied: preview.autoChanges.length,
+			skipped: preview.skipped,
+			fingerprint: textsFingerprint(texts),
+			baseline: "ok",
+		};
+	});
+}
+
+/**
+ * @return {object}
+ */
+function requireBoundConfig() {
+	var config = readConfig();
+	if (!config) {
+		throw apiError_(
+			"STRUCTURE_NOT_BOUND",
+			"Confirm the document structure before syncing.",
+		);
+	}
+	return config;
+}

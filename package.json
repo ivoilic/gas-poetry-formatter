@@ -2,20 +2,19 @@
 	"name": "poetry-formatter",
 	"version": "0.1.0",
 	"private": true,
-	"description": "A Google Apps Script project with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.",
+	"description": "Google Docs add-on for Crown of Sonnets and Heroic Crown of Sonnets formatting.",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
 		"push": "pnpm run build && clasp push --force",
-		"deploy": "pnpm run push && clasp deploy",
-		"deployments": "clasp deployments",
-		"open": "clasp open-web-app",
+		"open": "clasp open-script",
 		"lint": "oxlint .",
 		"typecheck": "tsc --noEmit",
 		"lint:fix": "oxlint --fix .",
 		"format": "oxfmt",
-		"fmt:check": "oxfmt --check ."
+		"fmt:check": "oxfmt --check .",
+		"test:gas": "node scripts/run-selftest.mjs"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.6.0",
