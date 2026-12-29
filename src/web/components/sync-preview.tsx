@@ -1,4 +1,4 @@
-import { ArrowRight, Check, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle, TriangleAlert } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -125,9 +125,22 @@ export function SyncPreviewPanel({
 						(nothingToDo && !preview.changes.length)
 					}
 					onClick={onApply}
+					aria-busy={busy}
 				>
-					<Check data-icon="inline-start" aria-hidden />
-					{preview.changes.length ? `Apply ${preview.changes.length}` : "Apply"}
+					{busy ? (
+						<LoaderCircle
+							data-icon="inline-start"
+							className="animate-spin"
+							aria-hidden
+						/>
+					) : (
+						<Check data-icon="inline-start" aria-hidden />
+					)}
+					{busy
+						? "Applying…"
+						: preview.changes.length
+							? `Apply ${preview.changes.length}`
+							: "Apply"}
 				</Button>
 				<Button size="sm" variant="ghost" onClick={onClose} disabled={busy}>
 					Close

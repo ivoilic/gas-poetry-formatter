@@ -1,5 +1,11 @@
 import { useMachine } from "@xstate/react";
-import { Link2, RefreshCw, ScanSearch, TriangleAlert } from "lucide-react";
+import {
+	Link2,
+	LoaderCircle,
+	RefreshCw,
+	ScanSearch,
+	TriangleAlert,
+} from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { DocHeader } from "@/components/doc-header";
@@ -128,7 +134,15 @@ export default function App() {
 							className="flex-1 text-sm"
 							onClick={() => send({ type: "PREVIEW" })}
 							disabled={busy}
+							aria-busy={busy}
 						>
+							{busy ? (
+								<LoaderCircle
+									data-icon="inline-start"
+									className="animate-spin"
+									aria-hidden
+								/>
+							) : null}
 							Format
 						</Button>
 						<label className="flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs">
