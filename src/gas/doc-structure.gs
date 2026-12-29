@@ -41,7 +41,7 @@ function writeConfig(config) {
 /**
  * Paragraph metadata for the pure parser.
  * @param {Array<object>} rows
- * @return {Array<{text: string, heading: string, isListItem: boolean}>}
+ * @return {Array<{text: string, heading: string}>}
  */
 function parserInput(rows) {
 	var input = [];
@@ -49,7 +49,6 @@ function parserInput(rows) {
 		input.push({
 			text: rows[i].text,
 			heading: rows[i].heading,
-			isListItem: rows[i].isListItem,
 		});
 	}
 	return input;

@@ -23,8 +23,13 @@ function activeDocument() {
 
 /**
  * Snapshot the body's paragraphs once.
+ *
+ * `Paragraph` has no `isListItem()` in the DocumentApp API (list items are a
+ * different element class and are not returned by `getParagraphs()`), so only
+ * text and heading style are read here.
+ *
  * @param {GoogleAppsScript.Document.Document} doc
- * @return {Array<{paragraph: object, text: string, heading: string, isListItem: boolean}>}
+ * @return {Array<{paragraph: object, text: string, heading: string}>}
  */
 function readParagraphs(doc) {
 	var body = doc.getBody();
@@ -36,7 +41,6 @@ function readParagraphs(doc) {
 			paragraph: paragraph,
 			text: paragraph.getText(),
 			heading: String(paragraph.getHeading()),
-			isListItem: paragraph.isListItem(),
 		});
 	}
 	return rows;

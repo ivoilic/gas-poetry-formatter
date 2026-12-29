@@ -137,8 +137,9 @@ scripts/run-selftest.mjs  Node harness for the self-tests
 ## Known limitations
 
 - One poem structure per document; resize/extend is not supported yet.
-- Poetry inside tables, prose mixed into the poem body, and lines separated by
-  anything other than paragraphs are reported as unsupported.
+- Poetry inside tables, lines formatted as bulleted/numbered list items (DocumentApp
+  does not return those as paragraphs), prose mixed into the poem body, and lines
+  separated by anything other than paragraphs are reported as unsupported.
 - `setText` resets inline formatting (italics) on a line that sync rewrites.
 - Named ranges address the first tab only.
 - The UI is US English.

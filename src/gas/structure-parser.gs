@@ -1,9 +1,8 @@
 /**
  * Structure parsing: turn paragraph metadata into sonnet/line slots.
  *
- * Pure module. Input is a plain array of { text, heading, isListItem } so the
- * parser can be exercised from self-tests and from the node harness without
- * DocumentApp. The parser never writes and never guesses silently: it returns
+ * Pure module. Input is a plain array of { text, heading } so the parser can be
+ * exercised from self-tests and from the node harness without DocumentApp. The parser never writes and never guesses silently: it returns
  * either a validated structure candidate or an actionable reason.
  */
 
@@ -12,7 +11,7 @@ var SONNET_HEADING_RE =
 var BARE_NUMERAL_RE = /^(\d{1,2}|[ivxlcdm]{1,7})[.):]?$/i;
 
 /**
- * @param {Array<{text: string, heading?: string, isListItem?: boolean}>} paragraphs
+ * @param {Array<{text: string, heading?: string}>} paragraphs
  * @return {object} { state, reason, sonnets, inference }
  */
 function parseStructure(paragraphs) {
@@ -26,7 +25,6 @@ function parseStructure(paragraphs) {
 			index: i,
 			text: text,
 			isHeading: /^HEADING/.test(heading),
-			isListItem: !!source.isListItem,
 		});
 	}
 

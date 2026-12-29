@@ -56,6 +56,7 @@ calling the MVP done.
 - [ ] Title + epigraph before sonnet 1 does not swallow the title.
 - [ ] Prose document reports "No sonnet structure found".
 - [ ] Poem inside a table reports unsupported (no partial reads).
+- [ ] Lines formatted as a bulleted list report unsupported instead of crashing.
 - [ ] Uneven line counts report unsupported with actionable guidance.
 
 ## Structure drift and repair

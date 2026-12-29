@@ -57,9 +57,6 @@ class FakeParagraph {
 		this.heading = String(value);
 		return this;
 	}
-	isListItem() {
-		return false;
-	}
 }
 
 class FakeBody {
