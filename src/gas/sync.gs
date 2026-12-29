@@ -4,6 +4,29 @@
  */
 
 /**
+ * Keys that participate in a link group. Unconstrained lines never need reading
+ * or storing, which keeps polling cheap.
+ *
+ * @param {object} config
+ * @return {Array<string>}
+ */
+function constrainedSlotKeys(config) {
+	var groups = buildGroups(config);
+	var seen = {};
+	var keys = [];
+	for (var i = 0; i < groups.length; i++) {
+		for (var j = 0; j < groups[i].members.length; j++) {
+			var member = groups[i].members[j];
+			var key = slotKey(member.sonnet, member.line);
+			if (seen[key]) continue;
+			seen[key] = true;
+			keys.push(key);
+		}
+	}
+	return keys;
+}
+
+/**
  * @param {GoogleAppsScript.Document.Document} doc
  * @param {object} config
  * @return {Object<string, string>}
@@ -11,11 +34,25 @@
 function readSlotTexts(doc, config) {
 	var slots = resolveSlots(doc, config);
 	var texts = {};
-	var keys = Object.keys(slots);
+	var keys = constrainedSlotKeys(config);
 	for (var i = 0; i < keys.length; i++) {
 		texts[keys[i]] = slots[keys[i]].getText();
 	}
 	return texts;
+}
+
+/**
+ * @param {Object<string, object>} slots
+ * @param {Array<object>} changes
+ * @param {Object<string, string>} texts updated in place
+ */
+function writeChanges(slots, changes, texts) {
+	for (var i = 0; i < changes.length; i++) {
+		var change = changes[i];
+		var key = slotKey(change.slot.sonnet, change.slot.line);
+		writeSlotText(slots[key], change.next);
+		texts[key] = change.next;
+	}
 }
 
 /**
@@ -206,14 +243,7 @@ function applySync(fingerprint, resolutions) {
 			);
 		}
 
-		var slots = resolveSlots(doc, config);
-		for (var i = 0; i < preview.autoChanges.length; i++) {
-			var change = preview.autoChanges[i];
-			var key = slotKey(change.slot.sonnet, change.slot.line);
-			writeSlotText(slots[key], change.next);
-			texts[key] = change.next;
-		}
-
+		writeChanges(resolveSlots(doc, config), preview.autoChanges, texts);
 		saveBaseline(texts);
 
 		return {
@@ -222,6 +252,46 @@ function applySync(fingerprint, resolutions) {
 			fingerprint: textsFingerprint(texts),
 			baseline: "ok",
 		};
+	});
+}
+
+/**
+ * Polled auto-sync. Applies only when the document has been quiet since the
+ * previous poll and there are no conflicts.
+ *
+ * @param {string} commitFingerprint fingerprint the caller saw last poll
+ * @return {{status: string, applied?: number, conflicts?: number,
+ *           fingerprint?: string, changes?: number}}
+ */
+function autoSync(commitFingerprint) {
+	return withScriptLock(function () {
+		var doc = activeDocument();
+		var config = requireBoundConfig();
+		var texts = readSlotTexts(doc, config);
+		var preview = analyzeStructure(config, texts, loadBaseline(), null);
+
+		// No history yet: let the user run the first sync deliberately instead of
+		// auto-canonicalising an existing poem behind their back.
+		if (preview.baseline === "initialized") {
+			return { status: "idle" };
+		}
+		if (preview.conflicts.length) {
+			return { status: "conflicts", conflicts: preview.conflicts.length };
+		}
+		if (!preview.autoChanges.length) {
+			return { status: "idle" };
+		}
+		if (commitFingerprint !== preview.fingerprint) {
+			return {
+				status: "pending",
+				fingerprint: preview.fingerprint,
+				changes: preview.autoChanges.length,
+			};
+		}
+
+		writeChanges(resolveSlots(doc, config), preview.autoChanges, texts);
+		saveBaseline(texts);
+		return { status: "applied", applied: preview.autoChanges.length };
 	});
 }
 

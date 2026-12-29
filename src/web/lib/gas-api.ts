@@ -1,6 +1,7 @@
 import { mockCall } from "./mock-server";
 import type {
 	ApplyResult,
+	AutoSyncResult,
 	DocState,
 	FormatId,
 	MasterOrder,
@@ -104,6 +105,8 @@ export const api = {
 			groups: raw.groups,
 			warnings: raw.warnings,
 		})),
+	autoSync: (commitFingerprint: string) =>
+		call<AutoSyncResult>("apiAutoSync", commitFingerprint),
 	applySync: (fingerprint: string, resolutions: Record<string, string>) =>
 		call<ApplyResult>("apiApplySync", fingerprint, resolutions),
 	repairStructure: () => call<{ repaired: number }>("apiRepairStructure"),

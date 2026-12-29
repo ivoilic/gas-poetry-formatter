@@ -96,6 +96,16 @@ function apiPreviewSync() {
 }
 
 /**
+ * @param {string} commitFingerprint
+ * @return {object}
+ */
+function apiAutoSync(commitFingerprint) {
+	return apiCall_(function () {
+		return autoSync(String(commitFingerprint || ""));
+	});
+}
+
+/**
  * @param {string} fingerprint
  * @param {object} resolutions
  * @return {object}

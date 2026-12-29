@@ -48,6 +48,7 @@ describe("App with the mock server", () => {
 		expect(await screen.findByText("Linked lines")).toBeTruthy();
 		expect(screen.getByText("Preview sync")).toBeTruthy();
 		expect(screen.getByText("Ready")).toBeTruthy();
+		expect(screen.getByText("Auto-sync")).toBeTruthy();
 	});
 
 	it("prompts to rebuild when the structure drifted", async () => {

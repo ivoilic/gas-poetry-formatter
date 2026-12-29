@@ -63,6 +63,9 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Line equality is typographic** (`normalizeLine` in `formats.gs`): case,
   punctuation, and whitespace are ignored so seam variants survive. Do not
   compare lines with `===` in sync or inference paths.
+- **Auto-sync is polling, not triggers.** Docs has no edit trigger; the open panel
+  polls `apiAutoSync`. Keep the two-poll fingerprint check before writing, read only
+  constrained slots, and stop the loop on conflicts or non-`BUSY` errors.
 - **The panel flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
   Add views/transitions there and render from `snapshot.matches(...)`; do not
   reintroduce ad-hoc `useState` flow flags in `App.tsx`. Side effects go through

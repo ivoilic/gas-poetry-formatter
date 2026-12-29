@@ -20,6 +20,12 @@ without leaving the document.
 - **Arbitrary documents**: a poem that already segments into 14-line sonnets
   (headings like `Sonnet 1`, or consistent line counts) is parsed, shown for
   confirmation, then bound.
+- **Automatic sync**: while the panel is open it polls for changes and updates
+  the linked copies without pressing a button. A change is only applied after it
+  stays stable across two polls, so nothing is rewritten mid-keystroke; a
+  conflicting edit pauses auto-sync and asks you to choose. Turn it off with the
+  Auto-sync toggle. Auto-sync starts once a sync baseline exists — templates seed
+  one; for a poem bound from an existing document, press **Preview sync** once.
 - **Bidirectional sync**: edit any copy of a linked line; the app compares against
   the last sync and copies your change to the other copies. Conflicting edits are
   surfaced, never guessed.
@@ -41,6 +47,9 @@ master order (`last` default, `first`).
   sonnets of exactly 14 lines). Invisible **named ranges** (`pf:v1:line:*`) are
   then bound to those paragraphs as a cache; they are never trusted over the
   document content.
+- Google Docs has no edit trigger, so auto-sync is polling: the open panel calls
+  `apiAutoSync` every few seconds and only reads the linked slots (42 for a heroic
+  crown, 14 for a crown), not the whole poem.
 - Format configuration and the sync baseline live in the document's
   **properties**, so collaborators see the same history and a copied poem brings
   its own structure along.
@@ -143,3 +152,4 @@ scripts/run-selftest.mjs  Node harness for the self-tests
 - `setText` resets inline formatting (italics) on a line that sync rewrites.
 - Named ranges address the first tab only.
 - The UI is US English.
+- Auto-sync runs only while the panel is open (a closed panel cannot poll).

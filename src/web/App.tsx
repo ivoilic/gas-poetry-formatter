@@ -1,6 +1,6 @@
 import { useMachine } from "@xstate/react";
 import { Link2, RefreshCw, ScanSearch, TriangleAlert } from "lucide-react";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { DocHeader } from "@/components/doc-header";
 import { StructureConfirm } from "@/components/structure-confirm";
@@ -23,12 +23,37 @@ import {
 	stateKey,
 } from "@/lib/formatter-machine";
 import { api, usingMockServer } from "@/lib/gas-api";
+import { useAutoSync } from "@/lib/use-auto-sync";
 
 export default function App() {
 	const machine = useMemo(() => createFormatterMachine(api), []);
 	const [snapshot, send] = useMachine(machine);
-
 	const { doc, preview, resolutions, error, notice } = snapshot.context;
+	const [autoNote, setAutoNote] = useState<string | null>(null);
+	const [autoConflict, setAutoConflict] = useState(false);
+	const [autoError, setAutoError] = useState<string | null>(null);
+
+	const onAutoApplied = useCallback((count: number) => {
+		setAutoNote(
+			count === 1 ? "Auto-synced 1 line." : `Auto-synced ${count} lines.`,
+		);
+		setAutoError(null);
+	}, []);
+	const onAutoConflict = useCallback(() => {
+		setAutoConflict(true);
+		setAutoNote(null);
+	}, []);
+	const onAutoError = useCallback((message: string) => {
+		setAutoError(message);
+	}, []);
+
+	const autoSync = useAutoSync({
+		active: snapshot.matches({ bound: "idle" }) && !preview,
+		onApplied: onAutoApplied,
+		onConflict: onAutoConflict,
+		onError: onAutoError,
+	});
+
 	const busy = isBusy(snapshot.value);
 	const busyLabel = busyLabelOf(snapshot.value);
 	const key = stateKey(snapshot.value);
@@ -93,6 +118,64 @@ export default function App() {
 					<Link2 aria-hidden />
 					<AlertTitle>Done</AlertTitle>
 					<AlertDescription>{notice}</AlertDescription>
+				</Alert>
+			) : null}
+
+			{snapshot.matches("bound") ? (
+				<div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+					<label className="flex cursor-pointer items-center gap-1">
+						<input
+							type="checkbox"
+							checked={autoSync.enabled}
+							onChange={(event) => autoSync.setEnabled(event.target.checked)}
+							className="cursor-pointer"
+						/>
+						Auto-sync
+					</label>
+					{autoNote ? <span>{autoNote}</span> : null}
+				</div>
+			) : null}
+
+			{autoConflict && !preview ? (
+				<Alert variant="destructive">
+					<TriangleAlert aria-hidden />
+					<AlertTitle className="text-xs">Conflicting edits found</AlertTitle>
+					<AlertDescription className="text-xs">
+						Two copies of a linked line were edited differently, so auto-sync
+						stopped.
+						<Button
+							size="sm"
+							variant="outline"
+							className="mt-1 h-7 px-2 text-xs"
+							onClick={() => {
+								setAutoConflict(false);
+								send({ type: "PREVIEW" });
+							}}
+						>
+							Review conflicts
+						</Button>
+					</AlertDescription>
+				</Alert>
+			) : null}
+
+			{autoError ? (
+				<Alert>
+					<TriangleAlert aria-hidden />
+					<AlertTitle className="text-xs">Auto-sync paused</AlertTitle>
+					<AlertDescription className="text-xs">
+						{autoError}
+						<Button
+							size="sm"
+							variant="outline"
+							className="mt-1 h-7 px-2 text-xs"
+							onClick={() => {
+								setAutoError(null);
+								send({ type: "REFRESH" });
+							}}
+						>
+							Refresh
+						</Button>
+					</AlertDescription>
 				</Alert>
 			) : null}
 

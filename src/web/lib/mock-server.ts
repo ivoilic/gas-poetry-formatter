@@ -194,6 +194,8 @@ export async function mockCall<T>(name: string, args: unknown[]): Promise<T> {
 				warnings: preview.warnings,
 			} as T;
 		}
+		case "apiAutoSync":
+			return { status: "idle" } as T;
 		case "apiApplySync":
 			return {
 				applied: syncPreview().changes.length,

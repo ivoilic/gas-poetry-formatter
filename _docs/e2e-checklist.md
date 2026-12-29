@@ -32,6 +32,12 @@ calling the MVP done.
 - [ ] Type real lines over placeholders; preview shows the linking changes only.
 - [ ] Apply: the linked copies match; nothing else changed.
 - [ ] Re-preview: "Everything is in sync".
+- [ ] Auto-sync on: edit one linked copy, wait ~10 s without pressing anything — the
+      other copies update and the panel shows "Auto-synced N lines".
+- [ ] Auto-sync does not write while you keep typing (fingerprint changes each poll).
+- [ ] Conflicting edits stop auto-sync, show the conflict banner, and Review opens
+      the chooser.
+- [ ] Toggling Auto-sync off stops the polling; toggling on resumes it.
 - [ ] Edit the **second** copy of a linked line (e.g. sonnet 2 line 1) and sync:
       the change propagates back to sonnet 1 line 14.
 - [ ] Edit two copies of the same group differently: preview shows a conflict,

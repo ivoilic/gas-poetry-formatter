@@ -485,7 +485,24 @@ Template creation is the exception: it seeds the baseline with the placeholder
 texts, so the first preview is empty and no placeholder is ever copied over
 another.
 
-### 5.4 Safety
+### 5.4 Auto-sync
+
+Docs has no edit trigger, so the open panel polls `apiAutoSync` (4 s). The server
+reads only constrained slots, analyzes against the baseline, and returns:
+
+- `idle` — no change;
+- `pending` — a change exists but the caller has not yet seen this fingerprint
+  twice (debounce, so nothing is written mid-keystroke);
+- `applied` — the caller sent the fingerprint it saw last poll and the document was
+  unchanged, so the linked copies were written inside the script lock;
+- `conflicts` — no writes; the panel shows a review banner and the poll loop stops.
+
+The Auto-sync toggle is in the panel (on by default, per-session). Polling pauses
+when the panel is busy, previewing, hidden, or the tab is in the background. If no
+baseline exists yet (a poem bound from an existing document), auto-sync reports
+`idle` so the first sync stays an explicit, previewed decision.
+
+### 5.5 Safety
 
 - Preview → apply with a **fingerprint** (MD5 of slot texts + range IDs): a doc
   edited between preview and apply is rejected (`STALE`) rather than clobbered.
@@ -545,24 +562,27 @@ loading → empty → template cards
    the structure summary, a state badge, and the actions: Refresh, Rebuild (when
    drifted), and **New poem** (document icon), which starts over in this document
    with the destructive confirmation described above.
-2. **Empty doc**: two cards — "Crown of Sonnets" and "Heroic Crown of Sonnets" —
+2. **Auto-sync row**: below the header while a document is bound — a checkbox
+   (default on), the last auto-sync result, and a conflict/paused banner with
+   Review or Refresh. Polling is described in §5.4.
+3. **Empty doc**: two cards — "Crown of Sonnets" and "Heroic Crown of Sonnets" —
    each with a **sonnet count control** (defaults 7 / 15, stepper + reset,
    warnings from §2.4), a **stanza layout select** (§2.5, default `4/4/4/2`),
    heroic additionally with a **master-order radio** (default "last lines"), and
    a "Create template" action. The card previews the shape before writing
    ("9 sonnets × 14 lines · 9 linked lines"). Every variant from §2.6 that
    applies is an input here; nothing is hidden behind a default.
-3. **Parsed (arbitrary doc)**: "We found 9 sonnets × 14 lines" with a per-sonnet
+4. **Parsed (arbitrary doc)**: "We found 9 sonnets × 14 lines" with a per-sonnet
    preview (first and last line), the **inferred format**, and explicit
    **Confirm structure**. The same inputs are shown when the inference is
    ambiguous: format (`Heroic crown (master will be regenerated)` vs `Crown of 9`)
    and master order for heroic. Nothing is written until confirmed.
-4. **Bound doc**: structure summary from `pf:config` ("9 sonnets · 8 linked
+5. **Bound doc**: structure summary from `pf:config` ("9 sonnets · 8 linked
    lines"), a compact sonnet grid highlighting linked lines and grouping them
    visually (no "locked" lines — every linked copy is editable), and the primary
    **Preview sync** button. Count and layout are shown read-only: they are
    properties of the document, not of the view.
-5. **Preview panel**:
+6. **Preview panel**:
    - auto-resolved changes: `Sonnet 2 · Line 1` will become the text of
      `Sonnet 1 · Line 14`, showing current → next;
    - **conflicts**: one row per group with ≥2 differing edited values, each a
@@ -570,10 +590,10 @@ loading → empty → template cards
      apply stays disabled until every conflict has a choice;
    - warnings (blanking, `baseline: "initialized"` notice, duplicate ranges);
    - empty diff → "Everything is in sync" with a disabled confirm.
-6. **Result**: applied/skipped count, link to the doc, re-preview.
-7. States: loading, view-only (`READ_ONLY_ACCESS`), unsupported structure, stale
+7. **Result**: applied/skipped count, link to the doc, re-preview.
+8. States: loading, view-only (`READ_ONLY_ACCESS`), unsupported structure, stale
    fingerprint ("the doc changed — preview again"), dev-mock banner.
-8. **Sidebar constraints**: ~300 px fixed width; no side-by-side cards, no wide
+9. **Sidebar constraints**: ~300 px fixed width; no side-by-side cards, no wide
    tables (changes render as stacked rows), keep the primary action reachable, and
    scroll inside the panel.
 
@@ -607,6 +627,7 @@ src/web/
   lib/formatter-machine.ts NEW XState v5 flow: routing, templates, binding,
                               preview/apply, repair, failure/retry
   lib/formatter-machine.test.ts NEW transition tests with a fake FormatterApi
+  lib/use-auto-sync.ts  NEW  polling loop: two-poll debounce, conflict/error stop
   lib/mock-server.ts NEW      dev-only fixtures of the active doc (empty / crown /
                               heroic); no rule logic
   components/*       NEW      doc-header, template-choices, structure-confirm,
@@ -737,6 +758,7 @@ Docs loop.
 | Bound model limits distribution                              | Medium (product)       | MVP shares/copies the doc (script travels with it); Editor Add-on is the post-MVP path                                        |
 | Script code visible to every doc editor                      | Low                    | No secrets in the project; documented in README                                                                               |
 | Sidebar too narrow for tables                                | Medium (UX)            | Fixed 300 px: stacked rows instead of tables, compact 10 px line map, one-column cards                                        |
+| Auto-sync writes while the poet is typing                    | Medium                 | Two-poll fingerprint stability check; conflicts stop the loop; visible toggle                                                 |
 | Template creation is destructive                             | High                   | Destructive alert + required checkbox for "New poem"; the server always resets, so a stale empty view cannot error            |
 
 ## 12. Post-MVP backlog
@@ -745,7 +767,7 @@ Editor Add-on packaging for distribution to users who do not share the doc;
 wider dialog variant for large screens; master-at-start
 variation (Wikipedia's alternate placement); resizing an existing template
 (add/remove sonnets in place, re-deriving config and ranges); configurable lines
-per sonnet; automatic sync on open; quick-sync menu item that skips the panel;
+per sonnet; background sync while the panel is closed; quick-sync menu item that skips the panel;
 page breaks, fonts, justification, indentation presets; other formats (sonnet
 sequence, wreath of wreaths, villanelle); multi-tab; i18n (the UI ships US
 English); export to PDF/text.

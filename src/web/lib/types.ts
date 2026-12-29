@@ -88,6 +88,12 @@ export type ApplyResult = {
 	baseline: string;
 };
 
+export type AutoSyncResult =
+	| { status: "idle" }
+	| { status: "pending"; fingerprint: string; changes: number }
+	| { status: "applied"; applied: number }
+	| { status: "conflicts"; conflicts: number };
+
 export type TemplateOptions = {
 	stanzas?: StanzaLayout;
 	master?: MasterOrder;

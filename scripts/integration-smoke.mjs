@@ -326,6 +326,28 @@ check(
 	"replaced template starts in sync",
 );
 
+// auto-sync: debounce on the first detection, then apply
+edit("2:14", "Auto-sync source line");
+let auto = context.autoSync("");
+check(
+	auto.status === "pending" && auto.changes === 1,
+	"auto-sync waits for a stable fingerprint",
+);
+auto = context.autoSync(auto.fingerprint);
+check(
+	auto.status === "applied" && auto.applied === 1,
+	"auto-sync applies on the second matching poll",
+);
+check(textAt("3:1") === "Auto-sync source line", "auto-sync copied the line");
+check(context.autoSync("").status === "idle", "auto-sync is idle when clean");
+
+edit("2:14", "Auto version A");
+edit("3:1", "Auto version B");
+check(
+	context.autoSync("").status === "conflicts",
+	"auto-sync refuses conflicting edits",
+);
+
 console.log(
 	failures
 		? `\n${failures} failure(s)`
