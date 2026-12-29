@@ -89,6 +89,9 @@ function docState(): DocState {
 			key: group.key,
 			members: group.members,
 		})),
+		lineCounts: Array.from({ length: 7 }, () =>
+			Array.from({ length: 14 }, () => 8),
+		),
 		reason:
 			state === "drift"
 				? "The document layout changed; line links need to be rebuilt."
@@ -203,9 +206,6 @@ export async function mockCall<T>(name: string, args: unknown[]): Promise<T> {
 				fingerprint: "mock-fingerprint",
 				baseline: "ok",
 			} as T;
-		case "apiRepairStructure":
-			state = "bound";
-			return { repaired: 98 } as T;
 		default:
 			return notImplemented(name);
 	}

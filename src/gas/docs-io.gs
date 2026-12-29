@@ -1,11 +1,9 @@
 /**
- * Google Docs I/O: active document access, paragraph snapshots, named-range
- * binding, hashing, and locking. All DocumentApp traffic lives here or in
- * doc-structure.gs.
+ * Google Docs I/O: active document access, paragraph snapshots, hashing, and
+ * locking. All DocumentApp traffic lives here or in doc-structure.gs.
  */
 
-var LINE_RANGE_PREFIX = "pf:v1:line:";
-var HEAD_RANGE_PREFIX = "pf:v1:head:";
+var LEGACY_RANGE_PREFIX = "pf:v1:";
 
 /**
  * @return {GoogleAppsScript.Document.Document}
@@ -47,79 +45,19 @@ function readParagraphs(doc) {
 }
 
 /**
- * Map of slot key -> paragraph from bound named ranges.
- * Reads all ranges in one call: never call getNamedRanges(name) per slot.
+ * Remove named ranges written by earlier builds. Line identity is parse-based
+ * now, so these anchors are no longer used, but they should not accumulate.
  *
  * @param {GoogleAppsScript.Document.Document} doc
- * @return {Object<string, object>}
  */
-function readBoundSlots(doc) {
+function removeLegacyRanges(doc) {
 	var ranges = doc.getNamedRanges();
-	var slots = {};
-	for (var i = 0; i < ranges.length; i++) {
-		var range = ranges[i];
-		var name = range.getName();
-		if (name.indexOf(LINE_RANGE_PREFIX) !== 0) continue;
-		var key = name.slice(LINE_RANGE_PREFIX.length);
-		if (slots[key]) continue;
-		var paragraph = firstParagraphOf(range);
-		if (paragraph) slots[key] = paragraph;
-	}
-	return slots;
-}
-
-/**
- * @param {GoogleAppsScript.Document.NamedRange} range
- * @return {?object}
- */
-function firstParagraphOf(range) {
-	var elements = range.getRange().getRangeElements();
-	for (var i = 0; i < elements.length; i++) {
-		var element = elements[i].getElement();
-		if (!element) continue;
-		if (element.getType && element.getType() === "PARAGRAPH") {
-			return element;
+	for (var i = ranges.length - 1; i >= 0; i--) {
+		var name = ranges[i].getName();
+		if (name.indexOf(LEGACY_RANGE_PREFIX) === 0) {
+			ranges[i].remove();
 		}
-		var paragraph = element.asParagraph ? element.asParagraph() : null;
-		if (paragraph) return paragraph;
 	}
-	return null;
-}
-
-/**
- * Create the named range that binds a slot to its paragraph.
- * @param {GoogleAppsScript.Document.Document} doc
- * @param {string} name
- * @param {object} paragraph
- */
-function bindRange(doc, name, paragraph) {
-	var range = doc.newRange().addElement(paragraph).build();
-	doc.addNamedRange(name, range);
-}
-
-/**
- * Bind every slot paragraph, plus optional headings.
- * @param {GoogleAppsScript.Document.Document} doc
- * @param {Object<string, object>} slotParagraphs
- * @param {Object<string, object>} headingParagraphs sonnet number -> paragraph
- */
-function bindRanges(doc, slotParagraphs, headingParagraphs) {
-	var keys = Object.keys(slotParagraphs);
-	for (var i = 0; i < keys.length; i++) {
-		bindRange(doc, LINE_RANGE_PREFIX + keys[i], slotParagraphs[keys[i]]);
-	}
-	var heads = Object.keys(headingParagraphs || {});
-	for (var h = 0; h < heads.length; h++) {
-		bindRange(doc, HEAD_RANGE_PREFIX + heads[h], headingParagraphs[heads[h]]);
-	}
-}
-
-/**
- * @param {GoogleAppsScript.Document.Document} doc
- * @return {number} paragraphs bound to line ranges
- */
-function countBoundSlots(doc) {
-	return Object.keys(readBoundSlots(doc)).length;
 }
 
 /**

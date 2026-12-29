@@ -27,17 +27,19 @@ calling the MVP done.
 - [ ] Bounds: crown 1 and 21, heroic 2 and 16 are rejected in the UI and by the
       server (`INVALID_SONNET_COUNT`).
 
-## Sync (crown)
+## Format (crown)
 
 - [ ] Type real lines over placeholders; preview shows the linking changes only.
 - [ ] Apply: the linked copies match; nothing else changed.
-- [ ] Re-preview: "Everything is in sync".
-- [ ] Auto-sync on: edit one linked copy, wait ~10 s without pressing anything — the
-      other copies update and the panel shows "Auto-synced N lines".
-- [ ] Auto-sync does not write while you keep typing (fingerprint changes each poll).
-- [ ] Conflicting edits stop auto-sync, show the conflict banner, and Review opens
+- [ ] Re-run Format: "Everything is already formatted".
+- [ ] Auto Format on: edit one linked copy, wait ~10 s without pressing anything —
+      the other copies update and the panel shows "Auto-formatted N lines".
+- [ ] Auto Format does not write while you keep typing (fingerprint changes each poll).
+- [ ] Conflicting edits stop Auto Format, show the conflict banner, and Review opens
       the chooser.
-- [ ] Toggling Auto-sync off stops the polling; toggling on resumes it.
+- [ ] Toggling Auto Format off stops the polling; toggling on resumes it.
+- [ ] Deleting a line (sonnet has 13) shows "Structure changed" and pauses polling;
+      restoring the line brings the panel back to Ready without rebuilding anything.
 - [ ] Edit the **second** copy of a linked line (e.g. sonnet 2 line 1) and sync:
       the change propagates back to sonnet 1 line 14.
 - [ ] Edit two copies of the same group differently: preview shows a conflict,
@@ -47,7 +49,7 @@ calling the MVP done.
 - [ ] A punctuation-only seam edit (`Love.` → `Love,`) is treated as in sync; a
       word change (`Immensitie` → `Immensity`) is offered as a change.
 
-## Sync (heroic)
+## Format (heroic)
 
 - [ ] Master sonnet regenerates from the chosen order.
 - [ ] Both master orders produce the same 14 lines, rotated by one.
@@ -65,10 +67,11 @@ calling the MVP done.
 - [ ] Lines formatted as a bulleted list report unsupported instead of crashing.
 - [ ] Uneven line counts report unsupported with actionable guidance.
 
-## Structure drift and repair
+## Structure drift
 
-- [ ] Delete a line paragraph from a bound doc → state is "Structure changed".
-- [ ] Preview is disabled while drifted; "Rebuild structure" repairs it.
+- [ ] Delete a line paragraph from a bound doc → state is "Structure changed" and
+      Format is hidden.
+- [ ] Restore the line → Refresh → Ready; no rebuild step exists.
 - [ ] Hand-edit config/baseline properties (script editor) → app recovers without
       corrupting text.
 

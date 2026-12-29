@@ -63,6 +63,9 @@ export function useAutoSync({
 					pendingRef.current = null;
 					stop = true;
 					onConflict?.();
+				} else if (result.status === "incomplete") {
+					// Mid-edit empty line or a transient layout: keep waiting.
+					pendingRef.current = null;
 				} else if (result.status === "pending") {
 					pendingRef.current = result.fingerprint;
 				} else {

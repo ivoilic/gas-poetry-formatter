@@ -46,16 +46,17 @@ describe("App with the mock server", () => {
 	it("renders the linked-line map for a bound document", async () => {
 		await renderApp("bound");
 		expect(await screen.findByText("Linked lines")).toBeTruthy();
-		expect(screen.getByText("Preview sync")).toBeTruthy();
+		expect(screen.getByText("Format")).toBeTruthy();
 		expect(screen.getByText("Ready")).toBeTruthy();
-		expect(screen.getByText("Auto-sync")).toBeTruthy();
+		expect(screen.getByText("Auto Format")).toBeTruthy();
 	});
 
-	it("prompts to rebuild when the structure drifted", async () => {
+	it("explains a broken structure instead of offering format", async () => {
 		await renderApp("drift");
 		expect(await screen.findByText("Changed")).toBeTruthy();
-		expect(screen.getAllByText("Rebuild structure").length).toBeGreaterThan(0);
-		expect(screen.queryByText("Preview sync")).toBeNull();
+		expect(screen.getByText("Structure changed")).toBeTruthy();
+		expect(screen.getByText("Check again")).toBeTruthy();
+		expect(screen.queryByText("Format")).toBeNull();
 	});
 
 	it("explains an unsupported document", async () => {
@@ -81,7 +82,7 @@ describe("App with the mock server", () => {
 
 	it("shows conflicts and blocks apply until resolved", async () => {
 		await renderApp("conflict");
-		fireEvent.click(await screen.findByText("Preview sync"));
+		fireEvent.click(await screen.findByText("Format"));
 		expect(await screen.findByText("Edited differently")).toBeTruthy();
 		const apply = screen.getByRole("button", { name: /^Apply/ });
 		expect((apply as HTMLButtonElement).disabled).toBe(true);

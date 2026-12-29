@@ -53,9 +53,10 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Scopes stay minimal:** `documents.currentonly` +
   `script.container.ui`. Adding broader scopes needs a concrete reason.
 - **Line identity comes from parsing**, not from the template. `structure-parser.gs`
-  is pure and takes `{ text, heading, isListItem }` arrays. Named ranges
-  (`pf:v1:line:*`) are a cache bound after the user confirms; never treat a range
-  as ground truth over the parsed structure.
+  is pure and takes `{ text, heading }` arrays. **Line identity is always derived
+  by parsing**; there are no document anchors. Editing text must never invalidate
+  the structure, and `detectState()` only reports `drift` when the parse itself no
+  longer yields the configured sonnets × 14 lines.
 - **Format rules live server-side only** (`formats.gs`). The web layer and the dev
   mock must not re-implement linkage.
 - **Sync safety:** decide against one snapshot, write only changed lines, hold the
@@ -63,9 +64,10 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
 - **Line equality is typographic** (`normalizeLine` in `formats.gs`): case,
   punctuation, and whitespace are ignored so seam variants survive. Do not
   compare lines with `===` in sync or inference paths.
-- **Auto-sync is polling, not triggers.** Docs has no edit trigger; the open panel
-  polls `apiAutoSync`. Keep the two-poll fingerprint check before writing, read only
-  constrained slots, and stop the loop on conflicts or non-`BUSY` errors.
+- **Auto Format is polling, not triggers.** Docs has no edit trigger; the open
+  panel polls `apiAutoSync`. Keep the two-poll fingerprint check before writing,
+  read only constrained slots, keep polling on the transient `incomplete` status,
+  and stop on conflicts or non-`BUSY` errors.
 - **The panel flow is an XState machine** (`src/web/lib/formatter-machine.ts`).
   Add views/transitions there and render from `snapshot.matches(...)`; do not
   reintroduce ad-hoc `useState` flow flags in `App.tsx`. Side effects go through
@@ -75,7 +77,7 @@ project root after `.clasp.json` has been configured with a **bound** script ID.
   migration.
 - Keep `onOpen`, `onInstall`, `openFormatter`, and `api*` functions top-level
   without `export`.
-- `createTemplate()` is a reset action: it always removes the old named ranges,
+- `createTemplate()` is a reset action: it removes legacy `pf:v1:*` ranges,
   config, and baseline and clears the body before rendering. The panel shows a
   destructive confirmation when the user deliberately starts a new poem over an
   existing one; do not reintroduce a `NOT_EMPTY` guard.

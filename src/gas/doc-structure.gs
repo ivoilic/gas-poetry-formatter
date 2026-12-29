@@ -88,7 +88,6 @@ function detectState() {
 	var expected = config.sonnets * LINES_PER_SONNET;
 	var structureOk =
 		parsed.state === "parsed" && parsed.sonnets.length === config.sonnets;
-	var boundCount = Object.keys(readBoundSlots(doc)).length;
 	var boundInfo = {
 		format: config.format,
 		masterSource: config.master,
@@ -97,18 +96,58 @@ function detectState() {
 		groups: buildGroups(config),
 	};
 
-	if (structureOk && boundCount >= expected) {
-		return merge(base, merge(boundInfo, { state: "bound" }));
+	if (structureOk) {
+		return merge(
+			base,
+			merge(boundInfo, {
+				state: "bound",
+				lineCounts: lineCountsOf(parsed),
+			}),
+		);
 	}
 	return merge(
 		base,
 		merge(boundInfo, {
 			state: "drift",
-			reason: structureOk
-				? "The document layout changed; line links need to be rebuilt."
-				: "The document no longer matches the bound structure. Re-detect or repair it.",
+			reason:
+				parsed.reason ||
+				"Each sonnet needs exactly 14 non-empty lines. Finish editing, then refresh.",
 		}),
 	);
+}
+
+/**
+ * Character count of every line, in sonnet order: [[14 counts], ...].
+ * @param {object} parsed
+ * @return {Array<Array<number>>}
+ */
+function lineCountsOf(parsed) {
+	var counts = [];
+	for (var s = 0; s < parsed.sonnets.length; s++) {
+		var row = [];
+		for (var l = 0; l < parsed.sonnets[s].lines.length; l++) {
+			row.push(String(parsed.sonnets[s].lines[l].text).length);
+		}
+		counts.push(row);
+	}
+	return counts;
+}
+
+/**
+ * Map slot keys to the paragraphs the parser found.
+ * @param {Array<object>} rows
+ * @param {object} parsed
+ * @return {Object<string, object>}
+ */
+function slotParagraphs(rows, parsed) {
+	var slots = {};
+	for (var s = 0; s < parsed.sonnets.length; s++) {
+		var sonnet = parsed.sonnets[s];
+		for (var l = 0; l < sonnet.lines.length; l++) {
+			slots[slotKey(s + 1, l + 1)] = rows[sonnet.lines[l].index].paragraph;
+		}
+	}
+	return slots;
 }
 
 /**
@@ -145,7 +184,7 @@ function createTemplate(format, sonnets, options) {
 		var doc = activeDocument();
 		var config = normalizeFormatOptions(format, sonnets, options);
 
-		removeBoundRanges(doc);
+		removeLegacyRanges(doc);
 		clearBaseline();
 
 		var body = doc.getBody();
@@ -154,7 +193,6 @@ function createTemplate(format, sonnets, options) {
 		var layout = STANZA_LAYOUTS[config.stanzas];
 		var slots = {};
 		var texts = {};
-		var heads = {};
 		var def = formatDef(config.format);
 
 		var title = body.appendParagraph(def.label);
@@ -167,7 +205,6 @@ function createTemplate(format, sonnets, options) {
 					: "Sonnet " + s;
 			var heading = body.appendParagraph(headingText);
 			heading.setHeading(DocumentApp.ParagraphHeading.HEADING2);
-			heads[String(s)] = heading;
 
 			for (var l = 1; l <= LINES_PER_SONNET; l++) {
 				var text = placeholder(s, l);
@@ -180,7 +217,6 @@ function createTemplate(format, sonnets, options) {
 			}
 		}
 
-		bindRanges(doc, slots, heads);
 		writeConfig(config);
 		// Placeholders become the baseline so the first sync is a no-op instead of
 		// copying one placeholder over another.
@@ -286,7 +322,6 @@ function bindStructure(format, options, fingerprint) {
 		}
 
 		removeBoundRanges(doc);
-		bindRanges(doc, slots, heads);
 		writeConfig(config);
 		clearBaseline();
 
@@ -317,77 +352,22 @@ function removeBoundRanges(doc) {
 }
 
 /**
- * Re-detect and rebind, keeping the existing configuration.
- * @return {object}
- */
-function repairStructure() {
-	return withScriptLock(function () {
-		var doc = activeDocument();
-		var config = readConfig();
-		if (!config) {
-			throw apiError_(
-				"STRUCTURE_NOT_BOUND",
-				"This document has no confirmed structure yet.",
-			);
-		}
-		var rows = readParagraphs(doc);
-		var parsed = parseStructure(parserInput(rows));
-		if (parsed.state !== "parsed" || parsed.sonnets.length !== config.sonnets) {
-			throw apiError_(
-				"PARSE_FAILED",
-				parsed.reason ||
-					"The document no longer matches its confirmed structure.",
-			);
-		}
-
-		var slots = {};
-		var heads = {};
-		for (var s = 0; s < parsed.sonnets.length; s++) {
-			var sonnet = parsed.sonnets[s];
-			for (var l = 0; l < sonnet.lines.length; l++) {
-				slots[slotKey(s + 1, l + 1)] = rows[sonnet.lines[l].index].paragraph;
-			}
-			if (sonnet.headingIndex !== null) {
-				heads[String(s + 1)] = rows[sonnet.headingIndex].paragraph;
-			}
-		}
-
-		var missing = missingSlots(config, readBoundSlots(doc));
-		removeBoundRanges(doc);
-		bindRanges(doc, slots, heads);
-		return { repaired: Object.keys(slots).length, missingSlots: missing };
-	});
-}
-
-/**
- * @param {object} config
- * @param {Object<string, object>} boundSlots
- * @return {Array<{sonnet: number, line: number}>}
- */
-function missingSlots(config, boundSlots) {
-	var missing = [];
-	var slots = allSlots(config);
-	for (var i = 0; i < slots.length; i++) {
-		var key = slotKey(slots[i].sonnet, slots[i].line);
-		if (!boundSlots[key]) missing.push(slots[i]);
-	}
-	return missing;
-}
-
-/**
- * Resolve every slot to its paragraph, for sync.
+ * Resolve every slot to its paragraph by parsing the document.
+ * Named ranges are no longer used; editing text can never invalidate identity.
+ *
  * @param {GoogleAppsScript.Document.Document} doc
  * @param {object} config
  * @return {Object<string, object>}
  */
 function resolveSlots(doc, config) {
-	var bound = readBoundSlots(doc);
-	var missing = missingSlots(config, bound);
-	if (missing.length) {
+	var rows = readParagraphs(doc);
+	var parsed = parseStructure(parserInput(rows));
+	if (parsed.state !== "parsed" || parsed.sonnets.length !== config.sonnets) {
 		throw apiError_(
 			"STRUCTURE_NOT_BOUND",
-			"The document structure is out of date. Rebuild the structure, then sync again.",
+			parsed.reason ||
+				"Each sonnet needs exactly 14 non-empty lines. Finish editing, then format again.",
 		);
 	}
-	return bound;
+	return slotParagraphs(rows, parsed);
 }

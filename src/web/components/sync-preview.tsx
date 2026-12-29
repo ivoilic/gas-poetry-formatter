@@ -40,7 +40,7 @@ export function SyncPreviewPanel({
 			<CardHeader>
 				<CardTitle className="flex items-center gap-2 text-sm">
 					<ArrowRight data-icon="inline-start" aria-hidden />
-					Sync preview
+					Format preview
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex max-h-64 flex-col gap-2 overflow-auto">
@@ -56,7 +56,7 @@ export function SyncPreviewPanel({
 
 				{nothingToDo && !unresolved.length ? (
 					<p className="text-xs text-muted-foreground">
-						Everything is in sync.
+						Everything is already formatted.
 					</p>
 				) : null}
 

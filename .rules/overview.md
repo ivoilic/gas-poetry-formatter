@@ -24,9 +24,9 @@ of a Crown of Sonnets / Heroic Crown of Sonnets in sync.
 ## Key design decisions
 
 - Line identity comes from **parsing the document**; a template is not required
-- Named ranges (`pf:v1:line:*`) only cache the parsed structure
-- Config and the sync baseline live in document properties (shared, copied)
-- Sync is bidirectional; conflicts are resolved explicitly in the preview
+- Line identity comes from parsing on every call; no anchors to invalidate
+- Config and the baseline live in document properties (shared, copied)
+- Formatting is bidirectional; conflicts are resolved explicitly in the preview
 - The panel flow is an XState machine with injected side effects
 
 ## Guideline index

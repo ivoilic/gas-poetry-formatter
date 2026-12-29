@@ -11,12 +11,14 @@ type StructureMapProps = {
 	groups: LinkGroup[];
 	sonnetCount: number;
 	format: "crown" | "heroic";
+	counts?: number[][];
 };
 
 export function StructureMap({
 	groups,
 	sonnetCount,
 	format,
+	counts,
 }: StructureMapProps) {
 	const bySlot = new Map<string, LinkGroup>();
 	for (const group of groups) {
@@ -30,11 +32,12 @@ export function StructureMap({
 		const cells = [];
 		for (let line = 1; line <= linesPerSonnet; line++) {
 			const group = bySlot.get(key({ sonnet, line }));
+			const count = counts?.[sonnet - 1]?.[line - 1] ?? 0;
 			cells.push(
 				<span
 					key={line}
 					title={
-						group
+						(group
 							? `Linked with ${group.members
 									.filter(
 										(member) =>
@@ -43,27 +46,29 @@ export function StructureMap({
 									.map(
 										(member) => `sonnet ${member.sonnet} line ${member.line}`,
 									)
-									.join(", ")}`
-							: undefined
+									.join(", ")}. `
+							: "") + `${count} characters`
 					}
 					className={
 						group
-							? "inline-flex size-2.5 items-center justify-center rounded-[2px] border border-primary/60 bg-primary/15"
-							: "inline-flex size-2.5 items-center justify-center rounded-[2px] border border-border/60 bg-muted/40"
+							? "inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border border-primary/60 bg-primary/15 text-[7px] leading-none tabular-nums"
+							: "inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border border-border/60 bg-muted/40 text-[7px] leading-none tabular-nums"
 					}
-				/>,
+				>
+					{count}
+				</span>,
 			);
 		}
 		const isMaster = format === "heroic" && sonnet === sonnetCount;
 		rows.push(
 			<div key={sonnet} className="flex items-center gap-1.5">
 				<span
-					className="w-7 shrink-0 text-right text-[10px] leading-none text-muted-foreground"
+					className="w-6 shrink-0 text-right text-[9px] leading-none text-muted-foreground"
 					title={isMaster ? "master sonnet" : undefined}
 				>
 					{isMaster ? `${sonnet}*` : `#${sonnet}`}
 				</span>
-				<div className="flex gap-0.5">{cells}</div>
+				<div className="flex gap-px">{cells}</div>
 			</div>,
 		);
 	}
@@ -77,7 +82,7 @@ export function StructureMap({
 					{bySlot.size}
 				</Badge>
 			</div>
-			<div className="rounded-lg border bg-card p-2">
+			<div className="rounded-lg border bg-card p-1.5">
 				<div className="flex flex-col gap-1">{rows}</div>
 				<p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
 					Filled squares are linked. Every copy stays editable; syncing copies

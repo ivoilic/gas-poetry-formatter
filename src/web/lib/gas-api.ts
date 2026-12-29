@@ -109,5 +109,4 @@ export const api = {
 		call<AutoSyncResult>("apiAutoSync", commitFingerprint),
 	applySync: (fingerprint: string, resolutions: Record<string, string>) =>
 		call<ApplyResult>("apiApplySync", fingerprint, resolutions),
-	repairStructure: () => call<{ repaired: number }>("apiRepairStructure"),
 };

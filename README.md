@@ -20,17 +20,19 @@ without leaving the document.
 - **Arbitrary documents**: a poem that already segments into 14-line sonnets
   (headings like `Sonnet 1`, or consistent line counts) is parsed, shown for
   confirmation, then bound.
-- **Automatic sync**: while the panel is open it polls for changes and updates
-  the linked copies without pressing a button. A change is only applied after it
-  stays stable across two polls, so nothing is rewritten mid-keystroke; a
-  conflicting edit pauses auto-sync and asks you to choose. Turn it off with the
-  Auto-sync toggle. Auto-sync starts once a sync baseline exists — templates seed
-  one; for a poem bound from an existing document, press **Preview sync** once.
-- **Bidirectional sync**: edit any copy of a linked line; the app compares against
-  the last sync and copies your change to the other copies. Conflicting edits are
-  surfaced, never guessed.
-- **Preview before writing**: every sync shows what will change and asks for
-  confirmation.
+- **Format** — one big button at the top of the panel. It checks the linked
+  lines and either updates them or shows a preview of the changes.
+- **Auto Format** — a checkbox next to it (on by default). While the panel is open
+  it polls for changes and updates the linked copies without pressing anything. A
+  change is applied only after it stays stable across two polls, so nothing is
+  rewritten mid-keystroke; conflicting edits pause Auto Format and ask you to
+  choose. Auto Format starts once a baseline exists — templates seed one; for a
+  poem bound from an existing document, press **Format** once.
+- **Bidirectional**: edit any copy of a linked line; the app compares against the
+  last run and copies your change to the other copies. Conflicts are surfaced,
+  never guessed.
+- **Preview before writing** stays available: the Format preview lists every line
+  that will change and lets you confirm.
 
 Options that vary between valid forms are inputs, with sensible defaults:
 sonnet count, stanza layout (`4/4/4/2` default, `8/6`, `4/4/3/3`, continuous), and
@@ -43,13 +45,13 @@ master order (`last` default, `first`).
   `Poetry Formatter` submenu under **Extensions** in every document and opens a
   React sidebar panel. There is no web app deployment and no per-document
   binding.
-- Line identity is derived from the document (non-empty paragraphs grouped into
-  sonnets of exactly 14 lines). Invisible **named ranges** (`pf:v1:line:*`) are
-  then bound to those paragraphs as a cache; they are never trusted over the
-  document content.
-- Google Docs has no edit trigger, so auto-sync is polling: the open panel calls
+- Line identity is derived from the document on every call: non-empty paragraphs
+  are grouped into sonnets of exactly 14 lines. There are no document anchors to
+  lose, so editing text never invalidates the structure.
+- Google Docs has no edit trigger, so Auto Format is polling: the open panel calls
   `apiAutoSync` every few seconds and only reads the linked slots (42 for a heroic
-  crown, 14 for a crown), not the whole poem.
+  crown, 14 for a crown), not the whole poem. If a sonnet is mid-edit and does not
+  currently have 14 non-empty lines, polling simply waits.
 - Format configuration and the sync baseline live in the document's
   **properties**, so collaborators see the same history and a copied poem brings
   its own structure along.
@@ -135,8 +137,8 @@ src/gas/
   api.gs                  envelope API surface
   formats.gs              formats, bounds, equivalence groups
   structure-parser.gs     pure document segmentation + format inference
-  doc-structure.gs        config, state detection, templates, binding, repair
-  docs-io.gs              paragraph snapshots, named ranges, hashing, lock
+  doc-structure.gs        config, state detection, slot resolution, templates
+  docs-io.gs              paragraph snapshots, hashing, lock, legacy cleanup
   sync.gs                 baseline diff, conflicts, apply
   snapshot-store.gs       chunked baseline in document properties
   selftest.gs             pure self-tests
@@ -150,6 +152,6 @@ scripts/run-selftest.mjs  Node harness for the self-tests
   does not return those as paragraphs), prose mixed into the poem body, and lines
   separated by anything other than paragraphs are reported as unsupported.
 - `setText` resets inline formatting (italics) on a line that sync rewrites.
-- Named ranges address the first tab only.
 - The UI is US English.
-- Auto-sync runs only while the panel is open (a closed panel cannot poll).
+- Auto Format runs only while the panel is open (a closed panel cannot poll).
+- Formatting needs each sonnet to have exactly 14 non-empty lines at that moment.

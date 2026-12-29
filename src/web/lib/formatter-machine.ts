@@ -32,7 +32,6 @@ export type FormatterApi = {
 		fingerprint: string,
 		resolutions: Record<string, string>,
 	) => Promise<ApplyResult>;
-	repairStructure: () => Promise<{ repaired: number }>;
 };
 
 type TemplateDraft = {
@@ -75,8 +74,7 @@ export type FormatterEvent =
 	| { type: "PREVIEW" }
 	| { type: "RESOLVE"; groupKey: string; slot: string }
 	| { type: "CLOSE_PREVIEW" }
-	| { type: "APPLY" }
-	| { type: "REPAIR" };
+	| { type: "APPLY" };
 
 const initialContext: FormatterContext = {
 	doc: null,
@@ -313,10 +311,10 @@ export function createFormatterMachine(dependency: FormatterApi) {
 									resolutions: {},
 									notice: ({ event }) =>
 										event.output.applied
-											? `Synced ${event.output.applied} line${
+											? `Formatted ${event.output.applied} line${
 													event.output.applied === 1 ? "" : "s"
 												}.`
-											: "Everything was already in sync.",
+											: "Everything is already formatted.",
 								}),
 							},
 							onError: {
@@ -334,29 +332,6 @@ export function createFormatterMachine(dependency: FormatterApi) {
 				on: {
 					REFRESH: { target: "loading", actions: assign({ notice: null }) },
 					NEW_POEM: { target: "newPoem", actions: assign({ notice: null }) },
-					REPAIR: {
-						target: "repairing",
-						actions: assign({ notice: null }),
-					},
-				},
-			},
-
-			repairing: {
-				invoke: {
-					src: fromPromise(() => dependency.repairStructure()),
-					onDone: {
-						target: "loading",
-						actions: assign({
-							notice: ({ event }) =>
-								`Rebuilt links for ${event.output.repaired} lines.`,
-						}),
-					},
-					onError: {
-						target: "failed",
-						actions: assign({
-							error: ({ event }) => messageOf(event.error),
-						}),
-					},
 				},
 			},
 
@@ -413,7 +388,7 @@ export function busyLabelOf(value: unknown): string | null {
 		binding: "Confirming structure…",
 		repairing: "Rebuilding structure…",
 		"bound.previewing": "Checking linked lines…",
-		"bound.applying": "Syncing linked lines…",
+		"bound.applying": "Formatting linked lines…",
 	};
 	return labels[key] ?? null;
 }
@@ -425,7 +400,6 @@ export function isBusy(value: unknown): boolean {
 		"loading",
 		"creatingTemplate",
 		"binding",
-		"repairing",
 		"bound.previewing",
 		"bound.applying",
 	].includes(key);

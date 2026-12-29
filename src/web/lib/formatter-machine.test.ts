@@ -74,7 +74,6 @@ type ApiOverrides = {
 	createTemplate?: FormatterApi["createTemplate"];
 	previewSync?: FormatterApi["previewSync"];
 	applySync?: FormatterApi["applySync"];
-	repairStructure?: FormatterApi["repairStructure"];
 	failGetDocState?: boolean;
 };
 
@@ -103,8 +102,6 @@ function makeApi(overrides: ApiOverrides = {}) {
 				fingerprint: "fingerprint",
 				baseline: "ok",
 			})),
-		repairStructure:
-			overrides.repairStructure ?? vi.fn(async () => ({ repaired: 98 })),
 	};
 	return { api, getDocState };
 }
@@ -248,7 +245,7 @@ describe("formatter machine", () => {
 		actor.send({ type: "APPLY" });
 		const applied = await waitFor(actor, (s) => s.matches({ bound: "idle" }));
 		expect(api.applySync).toHaveBeenCalledWith("fingerprint", { g1: "2:1" });
-		expect(applied.context.notice).toBe("Synced 2 lines.");
+		expect(applied.context.notice).toBe("Formatted 2 lines.");
 		expect(applied.context.preview).toBeNull();
 		expect(applied.context.resolutions).toEqual({});
 	});
@@ -263,18 +260,6 @@ describe("formatter machine", () => {
 		const closed = await waitFor(actor, (s) => s.matches({ bound: "idle" }));
 		expect(closed.context.preview).toBeNull();
 		expect(api.applySync).not.toHaveBeenCalled();
-	});
-
-	it("repairs a drifted document", async () => {
-		const { api } = makeApi({
-			docStates: [documentIn("drift"), documentIn("bound")],
-		});
-		const actor = start(api);
-		await waitFor(actor, (s) => s.matches("drift"));
-		actor.send({ type: "REPAIR" });
-		const repaired = await waitFor(actor, (s) => s.matches("bound"));
-		expect(api.repairStructure).toHaveBeenCalledTimes(1);
-		expect(repaired.context.notice).toContain("98");
 	});
 
 	it("surfaces a load failure and recovers on retry", async () => {

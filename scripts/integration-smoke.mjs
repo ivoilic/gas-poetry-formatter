@@ -304,16 +304,19 @@ context.bindStructure("crown", { sonnets: 5 }, detection.fingerprint);
 check(context.detectState().state === "bound", "arbitrary doc binds");
 check(context.detectState().sonnetCount === 5, "bound count matches");
 
-// drift detection
+// drift detection: only a broken layout drifts, not text edits
+edit("4:5", "A text edit must not invalidate identity");
+check(context.detectState().state === "bound", "text edits do not cause drift");
+
 activeDoc.getBody().children.pop();
 check(context.detectState().state === "drift", "deleting a line reports drift");
-let repaired = false;
+let blockedFormat = false;
 try {
-	context.repairStructure();
+	context.previewSync();
 } catch (error) {
-	repaired = error.code === "PARSE_FAILED";
+	blockedFormat = error.code === "STRUCTURE_NOT_BOUND";
 }
-check(repaired, "repair refuses a broken layout instead of guessing");
+check(blockedFormat, "formatting refuses a broken layout instead of guessing");
 
 // a template can replace an existing, even drifted, document
 context.createTemplate("crown", 7, { stanzas: "4/4/4/2" });
@@ -325,6 +328,20 @@ check(
 	context.previewSync().autoChanges.length === 0,
 	"replaced template starts in sync",
 );
+
+// incomplete layouts are tolerated by auto-format
+const line45 = slotParagraph("4:5");
+const line55 = slotParagraph("5:5");
+line45.setText("");
+line55.setText("");
+const incompleteStatus = context.autoSync("").status;
+check(
+	incompleteStatus === "incomplete",
+	`auto-format waits while a sonnet is incomplete (got ${incompleteStatus})`,
+);
+line45.setText("restored line");
+line55.setText("restored line");
+check(context.detectState().state === "bound", "restoring lines recovers");
 
 // auto-sync: debounce on the first detection, then apply
 edit("2:14", "Auto-sync source line");

@@ -17,7 +17,6 @@ type DocHeaderProps = {
 	busy: boolean;
 	showNewPoem: boolean;
 	onRefresh: () => void;
-	onRepair: () => void;
 	onNewPoem: () => void;
 };
 
@@ -26,7 +25,6 @@ export function DocHeader({
 	busy,
 	showNewPoem,
 	onRefresh,
-	onRepair,
 	onNewPoem,
 }: DocHeaderProps) {
 	const summary =
@@ -58,16 +56,6 @@ export function DocHeader({
 					<RefreshCw data-icon="inline-start" aria-hidden />
 					Refresh
 				</Button>
-				{doc.state === "drift" ? (
-					<Button
-						size="sm"
-						className="h-7 px-2 text-xs"
-						onClick={onRepair}
-						disabled={busy}
-					>
-						Rebuild
-					</Button>
-				) : null}
 				{showNewPoem ? (
 					<Button
 						size="sm"

@@ -131,11 +131,11 @@ stable (`g1…gA`) and are what conflict resolutions reference.
   convenience, never the only gate.
 - Lines per sonnet stay fixed at 14 in MVP.
 - Why a max at all: template creation is the slowest operation (one paragraph and
-  one named range per line, ~50 ms each). 20 crown sonnets ≈ 560 writes ≈ 30 s;
+  one paragraph write per line, ~50 ms each). 20 crown sonnets ≈ 560 writes ≈ 30 s;
   unbounded N risks the 6-minute execution cap and a frozen-looking UI.
 - The caps apply to **template generation only**. Binding an existing document
-  with more sonnets is allowed: parsing and range binding cost ~2 calls per line
-  and nothing is rendered.
+  with more sonnets is allowed: nothing is rendered, and resolution is a single
+  paragraph read plus a parse.
 - Count is fixed at creation and stored in the `pf:config` document property;
   resizing is backlog (§12).
 
@@ -243,25 +243,23 @@ no benefit once the script is bound).
 }
 ```
 
-- `documents.currentonly` covers the container doc (named ranges, paragraph
-  reads/writes) — it is listed as sufficient for `NamedRange` methods. Fall back
-  to `documents` only if a specific call rejects it; verify in Phase 0.
+- `documents.currentonly` covers the container doc (paragraph reads/writes and
+  document properties). Fall back to `documents` only if a specific call rejects
+  it; verify on install.
 - `script.container.ui` is required for the menu and the sidebar.
 - No `webapp` block. `AGENTS.md`'s "keep `webapp.access: ANYONE`" rule is replaced
   by "the UI is an add-on sidebar; do not add a web app deployment".
 - **No Drive scope**: the app never opens or copies files (see below).
 
-### Bind a script to a doc (dev workflow)
+### Set up the add-on project (dev workflow)
 
-1. Open the doc that will hold the poems.
-2. Bind a project to it, either:
-   - `pnpm exec clasp create-script --parentId <docId> --rootDir dist --title "Poetry Formatter"`,
-   - or Docs → Extensions → Apps Script, then copy the script ID and
-     `pnpm exec clasp clone-script <scriptId>`.
-     (clasp 3 command names: `create-script`, `clone-script`, `open-script`,
-     `list-deployments`; the v2 spellings in the current docs are stale.)
+1. Keep the **standalone** project (add-ons must not be bound to a document).
+2. Point clasp at it: `pnpm exec clasp clone-script <scriptId>`, or create a new
+   project with `pnpm exec clasp create-script` and add the `addOns` block to
+   `src/gas/appsscript.json`.
 3. `pnpm run push` (build + `clasp push --force`).
-4. Reload the doc → the `Poetry Formatter` menu appears.
+4. Install once per account: Apps Script editor → **Deploy → Test deployments** →
+   gear → **Editor Add-on** → **Install**.
 
 `package.json`: `deploy`, `deployments`, and `open-web-app` no longer mean
 anything for a test deployment. Replace `open` with `clasp open-script` and drop
@@ -275,7 +273,7 @@ public publishing, post-MVP).
 - **"New poem" starts over in the current document.** The panel switches to the
   template chooser with a destructive warning, and a checkbox must be ticked
   before "Create template" is enabled. Creating a template always resets the
-  document: it removes the old named ranges, config, and baseline, clears the
+  document: it removes legacy `pf:v1:*` ranges, config, and baseline, clears the
   body, renders the chosen template, and seeds a fresh baseline. There is no
   "not empty" error path. The document itself is never replaced with a copy.
 - One poem structure per document.
@@ -293,7 +291,7 @@ has no connect step, and the sync baseline becomes **shared document properties*
 
 Title, then per sonnet: `Sonnet N` heading, 14 line paragraphs grouped 4/4/4/2, a
 blank spacer paragraph, and (heroic only) a final `Sonnet T (Master Sonnet)`
-section whose lines are generated. Heading suffixes are tolerated by the repair
+section whose lines are generated. Heading suffixes are tolerated by the
 parser (`/^Sonnet\s+(\d+)/`), so "(Master Sonnet)" never breaks detection.
 
 ```text
@@ -318,27 +316,23 @@ Optional single italic instruction paragraph at the top (deletable). Placeholder
 are exactly `[Sonnet N - Line M]`; linkage is communicated in the app, not by
 decorating the doc text.
 
-### 4.2 Line identity: parsed structure, bound with named ranges
+### 4.2 Line identity: parsed structure, no anchors
 
-**Identity is derived from document content, not from the template.** A line is
-`(sonnet, line)` — its index among the non-empty paragraphs of a detected
-sonnet. This is what makes arbitrary docs work: any document that can be segmented
-into sonnets of exactly 14 lines is supported.
+**Identity is derived from document content on every call.** A line is
+`(sonnet, line)` — its index among the non-empty paragraphs of a parsed sonnet.
+Paraphrasing the earlier design: the app first bound invisible named ranges as a
+cache, but Google Docs invalidated them on ordinary text edits, which made almost
+every edit report `drift` and stop auto-format. The final build **removed named
+ranges entirely**:
 
-Named ranges are a **cache**, not the source of truth:
-
-- On the first successful confirmation the app binds `pf:v1:line:<sonnet>:<line>`
-  to each detected paragraph (plus `pf:v1:head:<sonnet>`), so later syncs can go
-  straight to the right paragraph without re-parsing the whole body.
-- `Document.getNamedRanges()` returns **all** ranges in one call — read once into a
-  map; never call `getNamedRanges(name)` once per slot.
-- Ranges survive copying the doc and travel with the file. They cannot be
-  renamed, only removed (`remove()`), so names never encode mutable state.
-- If ranges and parsed structure disagree (user added/deleted/split paragraphs),
-  the state is `drift`: re-parse and rebind. Ranges are recreated, never trusted
-  blindly.
-- Limitation: Docs' named-range API addresses the **first tab only** (verified in
-  the Docs reference). MVP: first tab; multi-tab is post-MVP.
+- `resolveSlots()` re-parses the body and maps every slot to the paragraph the
+  parser found; there is nothing to invalidate when text changes.
+- `detectState()` reports `drift` only when the parse itself no longer yields the
+  configured sonnets × 14 non-empty lines (e.g. a line was deleted mid-edit).
+- Legacy `pf:v1:*` ranges from earlier builds are removed on template creation;
+  they are otherwise ignored.
+- Consequence: formatting is refused (and auto-format waits) while a sonnet is
+  temporarily incomplete, but ordinary edits never cause drift.
 
 ### 4.3 Detecting structure in arbitrary documents
 
@@ -365,11 +359,11 @@ Implemented as a **pure function** over paragraph metadata
      `crown N`; the user chooses.
    - Otherwise → `crown` of _N_ sonnets.
 5. **Return candidates**: `state`, `inferred`, per-sonnet first-line previews,
-   paragraph indices for binding, and a content fingerprint. Nothing is written.
+   paragraph indices for slot resolution, and a content fingerprint. Nothing is written.
 
-**Binding** (`apiBindStructure`): re-verify the fingerprint, then write ranges +
-`pf:config`, and clear the baseline. Binding never edits line text; a brand-new
-bind means the next sync has no baseline and therefore adopts the current text as
+**Binding** (`apiBindStructure`): re-verify the fingerprint, then write
+`pf:config` and clear the baseline. Binding never edits line text; a brand-new
+bind means the next format run has no baseline and therefore adopts the current text as
 canonical (§5.3).
 
 Explicitly **not** attempted: prose documents, mixed documents (poem + notes),
@@ -419,16 +413,17 @@ pf:baseline:v1:<n> = chunk of {"v":1,"updatedAt":…,"slots":{…}}
 
 ### 4.6 States
 
-| State         | Meaning                                                       | UI action                    |
-| :------------ | :------------------------------------------------------------ | :--------------------------- |
-| `empty`       | no non-whitespace paragraphs                                  | offer template cards         |
-| `parsed`      | a structure candidate exists but is unconfirmed               | confirm / choose format      |
-| `bound`       | config + ranges match the parsed structure                    | preview & sync               |
-| `drift`       | config/ranges disagree with the parse (edited or lost ranges) | re-detect, rebind, or repair |
-| `unsupported` | cannot segment into 14-line sonnets, or poem sits in a table  | guidance copy                |
+| State         | Meaning                                                      | UI action                        |
+| :------------ | :----------------------------------------------------------- | :------------------------------- |
+| `empty`       | no non-whitespace paragraphs                                 | offer template cards             |
+| `parsed`      | a structure candidate exists but is unconfirmed              | confirm / choose format          |
+| `bound`       | parse matches the configured sonnets × 14 lines              | Format / Auto Format             |
+| `drift`       | the parse no longer yields that structure (broken lines)     | restore lines, Refresh, New poem |
+| `unsupported` | cannot segment into 14-line sonnets, or poem sits in a table | guidance copy                    |
 
-Sync is refused outside `bound`/`drift`-after-rebind (`STRUCTURE_NOT_BOUND`), so
-the app never writes into a structure it has not confirmed.
+Formatting is refused outside `bound` (`STRUCTURE_NOT_BOUND`), so the app never
+writes into a structure it cannot parse. Auto-format treats that state as
+`incomplete` and keeps polling instead of stopping.
 
 ## 5. Sync semantics (bidirectional)
 
@@ -485,7 +480,7 @@ Template creation is the exception: it seeds the baseline with the placeholder
 texts, so the first preview is empty and no placeholder is ever copied over
 another.
 
-### 5.4 Auto-sync
+### 5.4 Auto Format
 
 Docs has no edit trigger, so the open panel polls `apiAutoSync` (4 s). The server
 reads only constrained slots, analyzes against the baseline, and returns:
@@ -497,7 +492,7 @@ reads only constrained slots, analyzes against the baseline, and returns:
   unchanged, so the linked copies were written inside the script lock;
 - `conflicts` — no writes; the panel shows a review banner and the poll loop stops.
 
-The Auto-sync toggle is in the panel (on by default, per-session). Polling pauses
+The **Auto Format** checkbox is in the panel (on by default, per-session). Polling pauses
 when the panel is busy, previewing, hidden, or the tab is in the background. If no
 baseline exists yet (a poem bound from an existing document), auto-sync reports
 `idle` so the first sync stays an explicit, previewed decision.
@@ -527,13 +522,13 @@ No function takes a doc ID: every call acts on `DocumentApp.getActiveDocument()`
 | `apiGetDocState`     | —                              | `{ title, url, state: "empty" \| "parsed" \| "bound" \| "drift" \| "unsupported", format?, masterSource?, sonnetCount?, lineCount? }`                                                                  |
 | `apiDetectStructure` | —                              | `{ state, inferred: { format, master }?, candidates: [{ name, format, sonnetCount, master }], previews: [{ sonnet, firstLine, lastLine }], fingerprint }`                                              |
 | `apiBindStructure`   | `format, options, fingerprint` | `{ format, masterSource, sonnets, slotsCreated }`; fails with `AMBIGUOUS_STRUCTURE` / `STALE`; clears the baseline                                                                                     |
-| `apiCreateTemplate`  | `format, sonnets, options`     | `{ format, sonnets, slotsCreated }`; renders **and** binds; validates bounds (`INVALID_SONNET_COUNT`); refuses unless `empty`                                                                          |
+| `apiCreateTemplate`  | `format, sonnets, options`     | `{ format, sonnets, slotsCreated }`; validates bounds (`INVALID_SONNET_COUNT`); always resets and replaces the document content                                                                        |
 | `apiPreviewSync`     | —                              | `{ format, masterSource, fingerprint, baseline: "ok" \| "initialized", autoChanges: [{ slot, winner, current, next }], conflicts: [{ groupKey, values: [{ slot, text }] }], groups: [...], warnings }` |
 | `apiApplySync`       | `fingerprint, resolutions?`    | `{ applied, skipped, fingerprint, baseline: "ok" \| "initialized" }`; fails with `CONFLICT` / `STALE`                                                                                                  |
-| `apiRepairStructure` | —                              | `{ repaired, missingSlots }`; re-detect + rebind (P1)                                                                                                                                                  |
+| `apiAutoSync`        | `commitFingerprint`            | `{ status: "idle" \| "pending" \| "applied" \| "conflicts" \| "incomplete" }`; the polled Auto Format path                                                                                             |
 
-Menu entry points (also top-level, non-exported): `onOpen`, `openFormatter`,
-`createTemplateFromMenu` (P1 quick action), `repairFromMenu` (P1), `showAbout`.
+Menu entry points (also top-level, non-exported): `onOpen`, `onInstall`,
+`openFormatter`, `showAbout`.
 
 Error codes: `UNSUPPORTED_STRUCTURE`, `STRUCTURE_NOT_BOUND`,
 `AMBIGUOUS_STRUCTURE`, `PARSE_FAILED`, `INVALID_SONNET_COUNT`, `CONFLICT`,
@@ -554,17 +549,18 @@ tables.
 ```text
 loading → empty → template cards
         → parsed → confirm structure → bound → preview → apply
-        → drift → re-detect / rebind
+        → drift → restore lines / New poem
         → unsupported → guidance
 ```
 
 1. **Header**: no document title (the panel already belongs to the doc) — just
-   the structure summary, a state badge, and the actions: Refresh, Rebuild (when
-   drifted), and **New poem** (document icon), which starts over in this document
-   with the destructive confirmation described above.
-2. **Auto-sync row**: below the header while a document is bound — a checkbox
-   (default on), the last auto-sync result, and a conflict/paused banner with
-   Review or Refresh. Polling is described in §5.4.
+   the structure summary, a state badge, and the actions: Refresh and **New poem**
+   (document icon), which starts over in this document with the destructive
+   confirmation described above.
+2. **Format row**: directly under the header while a document is bound — a big
+   **Format** button (opens the preview) and an **Auto Format** checkbox beside
+   it, plus the last auto-format result and conflict/paused banners. Polling is
+   described in §5.4.
 3. **Empty doc**: two cards — "Crown of Sonnets" and "Heroic Crown of Sonnets" —
    each with a **sonnet count control** (defaults 7 / 15, stepper + reset,
    warnings from §2.4), a **stanza layout select** (§2.5, default `4/4/4/2`),
@@ -577,12 +573,11 @@ loading → empty → template cards
    **Confirm structure**. The same inputs are shown when the inference is
    ambiguous: format (`Heroic crown (master will be regenerated)` vs `Crown of 9`)
    and master order for heroic. Nothing is written until confirmed.
-5. **Bound doc**: structure summary from `pf:config` ("9 sonnets · 8 linked
-   lines"), a compact sonnet grid highlighting linked lines and grouping them
-   visually (no "locked" lines — every linked copy is editable), and the primary
-   **Preview sync** button. Count and layout are shown read-only: they are
-   properties of the document, not of the view.
-6. **Preview panel**:
+5. **Bound doc**: structure summary from `pf:config`, and a compact sonnet grid
+   where every box shows **that line's character count**; linked slots are
+   highlighted (no "locked" lines — every linked copy is editable). Count and
+   layout are read-only: they are properties of the document, not of the view.
+6. **Format preview panel**:
    - auto-resolved changes: `Sonnet 2 · Line 1` will become the text of
      `Sonnet 1 · Line 14`, showing current → next;
    - **conflicts**: one row per group with ≥2 differing edited values, each a
@@ -612,8 +607,8 @@ src/gas/
                               sonnet-count bounds + validation errors
   structure-parser.gs NEW     pure parse of paragraph metadata → sonnet/line slots,
                               format + master inference, fingerprint
-  doc-structure.gs   NEW      template rendering, range binding/rebind, config
-                              property, drift repair
+  doc-structure.gs   NEW      template rendering, parse-based slot resolution,
+                              config property, state detection
   docs-io.gs         NEW      paragraph snapshots, diff writer, lock, fingerprint
   sync.gs            NEW      change detection against baseline, group resolution,
                               conflicts, blanking warnings
@@ -625,7 +620,7 @@ src/web/
   lib/gas-api.ts     NEW      typed wrapper over runFunction + envelope unwrap
   lib/types.ts       NEW      API types (mirrors gas JSDoc)
   lib/formatter-machine.ts NEW XState v5 flow: routing, templates, binding,
-                              preview/apply, repair, failure/retry
+                              preview/apply, failure/retry
   lib/formatter-machine.test.ts NEW transition tests with a fake FormatterApi
   lib/use-auto-sync.ts  NEW  polling loop: two-poll debounce, conflict/error stop
   lib/mock-server.ts NEW      dev-only fixtures of the active doc (empty / crown /
@@ -646,9 +641,8 @@ README.md, AGENTS.md EDIT     product description, bound-script rules, setup flo
 
 New AGENTS.md rules worth writing down explicitly:
 
-- Line identity comes from parsing the document; named ranges (`pf:v1:*`) are a
-  cache bound after confirmation — never treat a range as ground truth over the
-  parsed structure.
+- Line identity comes from re-parsing the document on every call; there are no
+  document anchors. Never cache paragraph or slot objects across calls.
 - The parser is pure and total: it takes paragraph metadata and returns candidates;
   it must never write. Binding and writes live in `doc-structure.gs`/`docs-io.gs`.
 - Format rules live server-side only (`formats.gs`); the web layer must not
@@ -663,16 +657,16 @@ New AGENTS.md rules worth writing down explicitly:
 
 ## 9. Phases
 
-| Phase | Work                                                                                                                                                                                                            | Deliverable                                                                     | Est.   |
-| :---- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :----- |
-| 0     | Add-on manifest, scopes, `onOpen` menu + sidebar shell, strip demo UI/`getServerTime`, English copy scaffold                                                                                                    | Menu appears; sidebar loads the built React app on the active doc               | 0.3 d  |
-| 1     | `formats.gs` registry + parameterized `buildGroups`, bounds validation, `selftest.gs`                                                                                                                           | Link groups proven by self-tests for both formats and both master modes         | 0.25 d |
-| 2     | `structure-parser.gs` (pure parse, inference, fingerprint) + parser fixtures in `selftest.gs`                                                                                                                   | Parser correctly segments headings/blank-separated docs and infers heroic/crown | 0.6 d  |
-| 3     | `docs-io.gs` + `doc-structure.gs`: template render for any count/layout, range binding, config property, drift detection, diff write, lock                                                                      | Templates can be created; arbitrary docs can be bound, all from the editor      | 1.5 d  |
-| 4     | `sync.gs` + `snapshot-store.gs`: shared baseline, change detection, conflicts                                                                                                                                   | Bidirectional sync works via the editor, including conflict cases               | 0.75 d |
-| 5     | `api.gs` + `main.gs` endpoints + `gas-api.ts`/`types.ts` + `mock-server.ts` fixtures                                                                                                                            | Full API surface; `pnpm run dev` shows all states                               | 0.5 d  |
-| 6     | UI: header, template cards with count/layout/master inputs, structure-confirm screen, structure map, preview + conflict panel, result/error states                                                              | Usable sidebar                                                                  | 2.0 d  |
-| 7     | Bound-script E2E on both formats at standard **and** non-standard counts, arbitrary-doc binding, template-creation timing at the 20-sonnet cap, copy-carries-script check, repair path (P1), README/AGENTS/docs | MVP signed off                                                                  | 0.7 d  |
+| Phase | Work                                                                                                                                                                                   | Deliverable                                                                     | Est.   |
+| :---- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :----- |
+| 0     | Add-on manifest, scopes, `onOpen` menu + sidebar shell, strip demo UI/`getServerTime`, English copy scaffold                                                                           | Menu appears; sidebar loads the built React app on the active doc               | 0.3 d  |
+| 1     | `formats.gs` registry + parameterized `buildGroups`, bounds validation, `selftest.gs`                                                                                                  | Link groups proven by self-tests for both formats and both master modes         | 0.25 d |
+| 2     | `structure-parser.gs` (pure parse, inference, fingerprint) + parser fixtures in `selftest.gs`                                                                                          | Parser correctly segments headings/blank-separated docs and infers heroic/crown | 0.6 d  |
+| 3     | `docs-io.gs` + `doc-structure.gs`: template render for any count/layout, range binding, config property, drift detection, diff write, lock                                             | Templates can be created; arbitrary docs can be bound, all from the editor      | 1.5 d  |
+| 4     | `sync.gs` + `snapshot-store.gs`: shared baseline, change detection, conflicts                                                                                                          | Bidirectional sync works via the editor, including conflict cases               | 0.75 d |
+| 5     | `api.gs` + `main.gs` endpoints + `gas-api.ts`/`types.ts` + `mock-server.ts` fixtures                                                                                                   | Full API surface; `pnpm run dev` shows all states                               | 0.5 d  |
+| 6     | UI: header, template cards with count/layout/master inputs, structure-confirm screen, structure map, preview + conflict panel, result/error states                                     | Usable sidebar                                                                  | 2.0 d  |
+| 7     | Bound-script E2E on both formats at standard **and** non-standard counts, arbitrary-doc binding, template-creation timing at the 20-sonnet cap, auto-format checks, README/AGENTS/docs | MVP signed off                                                                  | 0.7 d  |
 
 Total ≈ 6.6 focused dev-days (5–7 calendar days): 4.25 baseline + ~1.0 d for
 bidirectional sync (Q3 = B) + ~0.25 d for selectable counts + ~1.1 d for
@@ -743,22 +737,21 @@ Docs loop.
 | Risk                                                         | Impact                 | Mitigation                                                                                                                    |
 | :----------------------------------------------------------- | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
 | `setText` wipes inline formatting (italics) on changed lines | Medium (poetry)        | Write only diffs; document; post-MVP use text-range replacement                                                               |
-| Named ranges lost after copy/paste or paragraph deletion     | High (sync map breaks) | Detection states + `apiRepairStructure`; never guess silently                                                                 |
+| Edits invalidating line identity                             | High                   | Identity is re-parsed on every call; no anchors to lose (this replaced named ranges)                                          |
 | User edits several copies of one line differently            | Medium (ambiguity)     | Explicit conflict rows; apply blocked until resolved; nothing is guessed                                                      |
 | Copied doc inherits a stale baseline                         | Medium (missed change) | Fingerprint/`STALE` path plus `baseline: "initialized"` when it is inconsistent                                               |
 | Baseline exceeds document-property quota                     | Low                    | ≤8 KB chunks, 8-chunk cap, explicit error, chunk cleanup on shrink                                                            |
 | DocumentApp call latency (14 × sonnets slots)                | Low–Medium             | Single snapshot, diff-only writes, script lock                                                                                |
 | Large sonnet count makes template creation slow or time out  | Medium                 | Caps 20/15, ~560 writes worst case, progress copy, explicit timeout error instead of a dead button                            |
-| Count edited by hand after creation                          | Medium                 | `sonnets` in `pf:config` is authoritative; mismatch reports `drift` and offers `apiRepairStructure`                           |
+| Count edited by hand after creation                          | Medium                 | `sonnets` in `pf:config` is authoritative; a mismatch is reported as `drift` with guidance                                    |
 | Parser false positives on prose or mixed documents           | High (wrong writes)    | Strict validation (14 lines every sonnet, ≥2 sonnets, contiguous), explicit confirm-before-bind gate, `unsupported` otherwise |
 | User keeps notes inside the poem body                        | Medium                 | Only contiguous 14-line groups are bound; extra paragraphs surface as a warning and are never written to                      |
-| First-tab-only named ranges                                  | Low                    | Documented; MVP single-tab docs                                                                                               |
 | Copy/paste brings duplicate `pf:v1:line:*` names             | Medium                 | Names are non-unique by design; resolver requires one range per slot and reports duplicates as `drift`                        |
 | Duplicate rules between mock and server                      | Low                    | Mock contains no rules                                                                                                        |
 | Bound model limits distribution                              | Medium (product)       | MVP shares/copies the doc (script travels with it); Editor Add-on is the post-MVP path                                        |
 | Script code visible to every doc editor                      | Low                    | No secrets in the project; documented in README                                                                               |
 | Sidebar too narrow for tables                                | Medium (UX)            | Fixed 300 px: stacked rows instead of tables, compact 10 px line map, one-column cards                                        |
-| Auto-sync writes while the poet is typing                    | Medium                 | Two-poll fingerprint stability check; conflicts stop the loop; visible toggle                                                 |
+| Auto Format writes while the poet is typing                  | Medium                 | Two-poll fingerprint stability check; conflicts stop the loop; visible toggle                                                 |
 | Template creation is destructive                             | High                   | Destructive alert + required checkbox for "New poem"; the server always resets, so a stale empty view cannot error            |
 
 ## 12. Post-MVP backlog
@@ -785,8 +778,8 @@ variant is an input in the UI.
 3. ~~**Sync direction**~~ — **change-detection bidirectional sync** (§5), with
    explicit conflict resolution in the preview panel.
 4. ~~**Line identity**~~ — **parsed from document content**, then bound to
-   invisible named ranges as a cache; arbitrary documents are supported after an
-   explicit confirmation step (§4.2–4.3). The template is a convenience, no
+   by parsing, with no document anchors; arbitrary documents are supported after
+   an explicit confirmation step (§4.2–4.3). The template is a convenience, no
    longer a requirement.
 5. ~~**UI language**~~ — **US English** (§7).
 6. ~~**Counts**~~ — **user-selectable**, defaults 7 / 15, bounds 2–20 (crown) and
@@ -834,3 +827,18 @@ seams.
 - Marketplace publishing (public listing) — the current install is a test
   deployment.
 - Editor Add-on packaging, sidebar, resize/extend, i18n, quick-sync menu actions.
+
+### Final implementation notes (post-MVP tweaks)
+
+These differ from the design text above and are the shipped behavior:
+
+1. **Named ranges were removed.** Docs invalidated them on normal text edits, so
+   nearly every edit reported drift and disabled auto-format. Identity is parsed on
+   every call; legacy ranges are cleaned up but not used.
+2. **Rebuild/repair was removed** with the anchors; a broken layout is restored by
+   fixing the lines (or New poem), and auto-format simply waits (`incomplete`).
+3. **Sync is called Format in the UI.** "Format" is the big button at the top of the
+   panel; "Auto Format" is the checkbox beside it. Internal API names still use
+   `sync`.
+4. **The line grid shows character counts** for every line, not just linked slots.
+5. **Creating a template always replaces the document** (no `NOT_EMPTY` error).

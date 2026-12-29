@@ -35,7 +35,7 @@ export default function App() {
 
 	const onAutoApplied = useCallback((count: number) => {
 		setAutoNote(
-			count === 1 ? "Auto-synced 1 line." : `Auto-synced ${count} lines.`,
+			count === 1 ? "Auto-formatted 1 line." : `Auto-formatted ${count} lines.`,
 		);
 		setAutoError(null);
 	}, []);
@@ -82,7 +82,6 @@ export default function App() {
 						!snapshot.matches("empty") && !snapshot.matches("newPoem")
 					}
 					onRefresh={() => send({ type: "REFRESH" })}
-					onRepair={() => send({ type: "REPAIR" })}
 					onNewPoem={() => send({ type: "NEW_POEM" })}
 				/>
 			) : null}
@@ -122,17 +121,29 @@ export default function App() {
 			) : null}
 
 			{snapshot.matches("bound") ? (
-				<div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
-					<label className="flex cursor-pointer items-center gap-1">
-						<input
-							type="checkbox"
-							checked={autoSync.enabled}
-							onChange={(event) => autoSync.setEnabled(event.target.checked)}
-							className="cursor-pointer"
-						/>
-						Auto-sync
-					</label>
-					{autoNote ? <span>{autoNote}</span> : null}
+				<div className="flex flex-col gap-1">
+					<div className="flex items-center gap-2">
+						<Button
+							size="lg"
+							className="flex-1 text-sm"
+							onClick={() => send({ type: "PREVIEW" })}
+							disabled={busy}
+						>
+							Format
+						</Button>
+						<label className="flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs">
+							<input
+								type="checkbox"
+								checked={autoSync.enabled}
+								onChange={(event) => autoSync.setEnabled(event.target.checked)}
+								className="cursor-pointer"
+							/>
+							Auto Format
+						</label>
+					</div>
+					{autoNote ? (
+						<p className="text-[10px] text-muted-foreground">{autoNote}</p>
+					) : null}
 				</div>
 			) : null}
 
@@ -141,7 +152,7 @@ export default function App() {
 					<TriangleAlert aria-hidden />
 					<AlertTitle className="text-xs">Conflicting edits found</AlertTitle>
 					<AlertDescription className="text-xs">
-						Two copies of a linked line were edited differently, so auto-sync
+						Two copies of a linked line were edited differently, so Auto Format
 						stopped.
 						<Button
 							size="sm"
@@ -161,7 +172,7 @@ export default function App() {
 			{autoError ? (
 				<Alert>
 					<TriangleAlert aria-hidden />
-					<AlertTitle className="text-xs">Auto-sync paused</AlertTitle>
+					<AlertTitle className="text-xs">Auto Format paused</AlertTitle>
 					<AlertDescription className="text-xs">
 						{autoError}
 						<Button
@@ -235,35 +246,33 @@ export default function App() {
 			) : null}
 
 			{boundView ? (
-				<div className="flex flex-col gap-3">
-					<StructureMap
-						groups={doc?.groups ?? []}
-						sonnetCount={doc?.sonnetCount ?? 0}
-						format={doc?.format ?? "crown"}
-					/>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button onClick={() => send({ type: "PREVIEW" })} disabled={busy}>
-							<Link2 data-icon="inline-start" aria-hidden />
-							Preview sync
-						</Button>
-					</div>
-				</div>
+				<StructureMap
+					groups={doc?.groups ?? []}
+					sonnetCount={doc?.sonnetCount ?? 0}
+					format={doc?.format ?? "crown"}
+					counts={doc?.lineCounts}
+				/>
 			) : null}
 
 			{snapshot.matches("drift") ? (
-				<div className="flex flex-col gap-3">
-					<StructureMap
-						groups={doc?.groups ?? []}
-						sonnetCount={doc?.sonnetCount ?? 0}
-						format={doc?.format ?? "crown"}
-					/>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button onClick={() => send({ type: "REPAIR" })} disabled={busy}>
+				<Alert>
+					<TriangleAlert aria-hidden />
+					<AlertTitle className="text-xs">Structure changed</AlertTitle>
+					<AlertDescription className="text-xs">
+						{doc?.reason ??
+							"Each sonnet needs exactly 14 non-empty lines. Restore the missing lines, or use New poem to start over."}
+						<Button
+							size="sm"
+							variant="outline"
+							className="mt-1 ml-0 flex h-7 px-2 text-xs"
+							onClick={() => send({ type: "REFRESH" })}
+							disabled={busy}
+						>
 							<RefreshCw data-icon="inline-start" aria-hidden />
-							Rebuild structure
+							Check again
 						</Button>
-					</div>
-				</div>
+					</AlertDescription>
+				</Alert>
 			) : null}
 
 			{preview && reviewing ? (

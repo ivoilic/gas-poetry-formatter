@@ -36,6 +36,7 @@ export type DocState = {
 	inferred?: FormatOption & { alternatives: FormatOption[] };
 	previews?: SonnetPreview[];
 	groups?: Array<{ key: string; members: Slot[] }>;
+	lineCounts?: number[][];
 };
 
 export type StructureDetection = {
@@ -92,7 +93,8 @@ export type AutoSyncResult =
 	| { status: "idle" }
 	| { status: "pending"; fingerprint: string; changes: number }
 	| { status: "applied"; applied: number }
-	| { status: "conflicts"; conflicts: number };
+	| { status: "conflicts"; conflicts: number }
+	| { status: "incomplete" };
 
 export type TemplateOptions = {
 	stanzas?: StanzaLayout;

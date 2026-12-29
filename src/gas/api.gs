@@ -115,12 +115,3 @@ function apiApplySync(fingerprint, resolutions) {
 		return applySync(fingerprint, resolutions);
 	});
 }
-
-/**
- * @return {object}
- */
-function apiRepairStructure() {
-	return apiCall_(function () {
-		return repairStructure();
-	});
-}

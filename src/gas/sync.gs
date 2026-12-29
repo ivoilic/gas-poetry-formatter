@@ -267,7 +267,15 @@ function autoSync(commitFingerprint) {
 	return withScriptLock(function () {
 		var doc = activeDocument();
 		var config = requireBoundConfig();
-		var texts = readSlotTexts(doc, config);
+		var texts;
+		try {
+			texts = readSlotTexts(doc, config);
+		} catch (error) {
+			if (error && error.code === "STRUCTURE_NOT_BOUND") {
+				return { status: "incomplete" };
+			}
+			throw error;
+		}
 		var preview = analyzeStructure(config, texts, loadBaseline(), null);
 
 		// No history yet: let the user run the first sync deliberately instead of
