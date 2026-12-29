@@ -46,7 +46,9 @@ per-document binding; the UI is opened from an Extensions submenu as a dialog.
    `pnpm run build` produces `dist/` (`index.html` plus every `.gs` file), then
    `clasp push --force` runs.
 4. **Install once per account**: in the Apps Script editor, **Deploy → Test
-   deployments → Install**, then approve the prompt.
+   deployments**, open the gear (Select type) and choose **Editor Add-on** (not
+   the default "Google Workspace Add-on" — that type is card-based and cannot run
+   this HTML dialog), then **Install** and approve the prompt.
 5. **Verify**: in any document, **Extensions → Poetry Formatter → Open Poetry
    Formatter**.
 

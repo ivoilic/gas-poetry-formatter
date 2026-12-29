@@ -6,7 +6,9 @@ calling the MVP done.
 ## Setup
 
 - [ ] `pnpm run push` uploads 11 files.
-- [ ] In the Apps Script editor, **Deploy → Test deployments → Install** succeeds.
+- [ ] In the Apps Script editor, **Deploy → Test deployments** → gear → **Editor
+      Add-on** → **Install** succeeds (the default type is "Google Workspace
+      Add-on" and will not show under Extensions).
 - [ ] Open any Google Doc: **Extensions → Poetry Formatter → Open Poetry
       Formatter** is present.
 - [ ] First run shows the authorization prompt; scopes are the current document

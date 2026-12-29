@@ -73,8 +73,11 @@ Requirements: Node 20+, pnpm 10+, and a Google account.
    ```
 
 4. Install it once for your account: open the project in the Apps Script editor
-   (`pnpm run open`), then **Deploy → Test deployments → Install**. Approve the
-   prompt; it asks only for the current document and the UI.
+   (`pnpm run open`), then **Deploy → Test deployments**. Open the gear (Select
+   type) and choose **Editor Add-on** — the dialog defaults to "Google Workspace
+   Add-on", which is the card-based UI and cannot run this HTML dialog. Then
+   **Install** and approve the prompt; it asks only for the current document and
+   the UI.
 
 5. In any Google Doc: **Extensions → Poetry Formatter → Open Poetry Formatter**.
 
