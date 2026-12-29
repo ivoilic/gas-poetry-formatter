@@ -20,7 +20,7 @@ without leaving the document.
 - **Arbitrary documents**: a poem that already segments into 14-line sonnets
   (headings like `Sonnet 1`, or consistent line counts) is parsed, shown for
   confirmation, then bound.
-- **Format** — one big button at the top of the panel. It checks the linked
+- **Format** — one prominent button at the top of the panel. It checks the linked
   lines and either updates them or shows a preview of the changes.
 - **Auto Format** — a checkbox next to it (on by default). While the panel is open
   it polls for changes and updates the linked copies without pressing anything. A
@@ -52,7 +52,7 @@ master order (`last` default, `first`).
   are grouped into sonnets of exactly 14 lines. There are no document anchors to
   lose, so editing text never invalidates the structure.
 - Google Docs has no edit trigger, so Auto Format is polling: the open panel calls
-  `apiAutoSync` about once a second and only reads the linked slots (42 for a
+  `apiAutoSync` about twice a second and only reads the linked slots (42 for a
   heroic crown, 14 for a crown), not the whole poem. If a sonnet is mid-edit and does not
   currently have 14 non-empty lines, polling simply waits.
 - Format configuration and the sync baseline live in the document's

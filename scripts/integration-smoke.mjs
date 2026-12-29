@@ -75,6 +75,9 @@ class FakeBody {
 	getParagraphs() {
 		return this.children.slice();
 	}
+	getText() {
+		return this.children.map((child) => child.getText()).join("\n");
+	}
 }
 
 class FakeDocument {

@@ -42,6 +42,41 @@ function readSlotTexts(doc, config) {
 }
 
 /**
+ * Slot texts from the fast single-call read, or null when that read cannot be
+ * parsed (the caller then uses the full paragraph read).
+ *
+ * @param {GoogleAppsScript.Document.Document} doc
+ * @param {object} config
+ * @return {?Object<string, string>}
+ */
+function readSlotTextsLite(doc, config) {
+	var parsed = parseStructure(readTextLines(doc));
+	if (parsed.state !== "parsed" || parsed.sonnets.length !== config.sonnets) {
+		return null;
+	}
+	var texts = {};
+	for (var s = 0; s < parsed.sonnets.length; s++) {
+		for (var l = 0; l < parsed.sonnets[s].lines.length; l++) {
+			texts[slotKey(s + 1, l + 1)] = parsed.sonnets[s].lines[l].text;
+		}
+	}
+	return texts;
+}
+
+/**
+ * Analysis read: fast path first, full paragraph read as a fallback.
+ *
+ * @param {GoogleAppsScript.Document.Document} doc
+ * @param {object} config
+ * @return {Object<string, string>}
+ */
+function readSlotTextsForAnalysis(doc, config) {
+	var lite = readSlotTextsLite(doc, config);
+	if (lite) return lite;
+	return readSlotTexts(doc, config);
+}
+
+/**
  * @param {Object<string, object>} slots
  * @param {Array<object>} changes
  * @param {Object<string, string>} texts updated in place
@@ -161,7 +196,7 @@ function analyzeStructure(config, texts, baseline, resolutions) {
 	return {
 		format: config.format,
 		masterSource: config.master || null,
-		fingerprint: textsFingerprint(texts),
+		fingerprint: textsFingerprint(constrainTexts(config, texts)),
 		baseline: baseline && baseline.slots ? "ok" : "initialized",
 		autoChanges: autoChanges,
 		conflicts: conflicts,
@@ -169,6 +204,23 @@ function analyzeStructure(config, texts, baseline, resolutions) {
 		warnings: warnings,
 		skipped: skipped,
 	};
+}
+
+/**
+ * Keep only the slots that participate in link groups, so a fast read (all
+ * lines) and a full read (constrained lines) produce the same fingerprint.
+ *
+ * @param {object} config
+ * @param {Object<string, string>} texts
+ * @return {Object<string, string>}
+ */
+function constrainTexts(config, texts) {
+	var out = {};
+	var keys = constrainedSlotKeys(config);
+	for (var i = 0; i < keys.length; i++) {
+		if (texts[keys[i]] !== undefined) out[keys[i]] = texts[keys[i]];
+	}
+	return out;
 }
 
 /**
@@ -207,7 +259,7 @@ function distinctTexts(changed) {
 function previewSync() {
 	var doc = activeDocument();
 	var config = requireBoundConfig();
-	var texts = readSlotTexts(doc, config);
+	var texts = readSlotTextsForAnalysis(doc, config);
 	return analyzeStructure(config, texts, loadBaseline(), null);
 }
 
@@ -269,7 +321,7 @@ function autoSync(commitFingerprint) {
 		var config = requireBoundConfig();
 		var texts;
 		try {
-			texts = readSlotTexts(doc, config);
+			texts = readSlotTextsForAnalysis(doc, config);
 		} catch (error) {
 			if (error && error.code === "STRUCTURE_NOT_BOUND") {
 				return { status: "incomplete" };

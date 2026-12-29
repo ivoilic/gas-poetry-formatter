@@ -20,7 +20,7 @@ type AutoSyncOptions = {
  */
 export function useAutoSync({
 	active,
-	intervalMs = 1000,
+	intervalMs = 500,
 	onApplied,
 	onConflict,
 	onError,

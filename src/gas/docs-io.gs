@@ -61,6 +61,24 @@ function removeLegacyRanges(doc) {
 }
 
 /**
+ * Fast read for polling: one `body.getText()` call instead of a `getText()` on
+ * every paragraph. Heading styles are not available here, so the text-based
+ * heading patterns in the parser do the work; callers fall back to the full
+ * paragraph read when this cannot be parsed.
+ *
+ * @param {GoogleAppsScript.Document.Document} doc
+ * @return {Array<{text: string, heading: string}>}
+ */
+function readTextLines(doc) {
+	var lines = String(doc.getBody().getText()).split("\n");
+	var rows = [];
+	for (var i = 0; i < lines.length; i++) {
+		rows.push({ text: lines[i], heading: "" });
+	}
+	return rows;
+}
+
+/**
  * @param {string} value
  * @return {string}
  */
