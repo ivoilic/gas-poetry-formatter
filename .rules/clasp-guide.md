@@ -77,8 +77,8 @@ Extensions submenu.
   `setWidth`/`setHeight` have no effect. Design for a narrow column and scroll
   inside it; do not add wide tables.
 - **New poem**: starts over in the current document. The panel shows a
-  destructive warning and requires an explicit checkbox before it calls
-  `createTemplate(..., replaceExisting = true)`; the add-on is installed
+  destructive warning, and creating a template always replaces the document
+  content (old ranges, config, and baseline included); the add-on is installed
   account-wide, so no copy of the document is needed.
 - **Dependencies**: npm packages do not run in the Apps Script runtime. Use GAS
   libraries or a CDN on the web side.

@@ -20,7 +20,6 @@ export type FormatterApi = {
 		format: FormatId,
 		sonnets: number,
 		options: { stanzas: StanzaLayout; master?: MasterOrder },
-		replaceExisting: boolean,
 	) => Promise<{ slotsCreated: number }>;
 	detectStructure: () => Promise<StructureDetection>;
 	bindStructure: (
@@ -41,7 +40,6 @@ type TemplateDraft = {
 	format: FormatId;
 	sonnets: number;
 	options: { stanzas: StanzaLayout; master?: MasterOrder };
-	replaceExisting: boolean;
 };
 
 type BindDraft = {
@@ -155,7 +153,6 @@ export function createFormatterMachine(dependency: FormatterApi) {
 								format: event.format,
 								sonnets: event.sonnets,
 								options: event.options,
-								replaceExisting: false,
 							}),
 						}),
 					},
@@ -169,7 +166,6 @@ export function createFormatterMachine(dependency: FormatterApi) {
 							input.format,
 							input.sonnets,
 							input.options,
-							input.replaceExisting,
 						),
 					),
 					input: ({ context }) => context.draft as TemplateDraft,
@@ -385,7 +381,6 @@ export function createFormatterMachine(dependency: FormatterApi) {
 								format: event.format,
 								sonnets: event.sonnets,
 								options: event.options,
-								replaceExisting: true,
 							}),
 						}),
 					},

@@ -154,12 +154,9 @@ describe("formatter machine", () => {
 		});
 
 		const snapshot = await waitFor(actor, (s) => s.matches("bound"));
-		expect(api.createTemplate).toHaveBeenCalledWith(
-			"crown",
-			7,
-			{ stanzas: "4/4/4/2" },
-			false,
-		);
+		expect(api.createTemplate).toHaveBeenCalledWith("crown", 7, {
+			stanzas: "4/4/4/2",
+		});
 		expect(getDocState).toHaveBeenCalledTimes(2);
 		expect(snapshot.context.notice).toContain("98 lines");
 		expect(actor.getSnapshot().context.error).toBeNull();
@@ -183,12 +180,10 @@ describe("formatter machine", () => {
 		});
 		await waitFor(actor, (s) => s.matches({ bound: "idle" }));
 
-		expect(api.createTemplate).toHaveBeenCalledWith(
-			"heroic",
-			15,
-			{ stanzas: "8/6", master: "first" },
-			true,
-		);
+		expect(api.createTemplate).toHaveBeenCalledWith("heroic", 15, {
+			stanzas: "8/6",
+			master: "first",
+		});
 	});
 
 	it("cancels a new poem without writing", async () => {

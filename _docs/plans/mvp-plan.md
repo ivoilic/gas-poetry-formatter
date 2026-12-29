@@ -274,10 +274,10 @@ public publishing, post-MVP).
   earlier copy-the-document path is no longer required.
 - **"New poem" starts over in the current document.** The panel switches to the
   template chooser with a destructive warning, and a checkbox must be ticked
-  before "Create template" is enabled. Confirming calls
-  `createTemplate(..., replaceExisting = true)`, which removes the old named
-  ranges, config, and baseline, clears the body, renders the chosen template, and
-  seeds a fresh baseline. The document itself is never replaced with a copy.
+  before "Create template" is enabled. Creating a template always resets the
+  document: it removes the old named ranges, config, and baseline, clears the
+  body, renders the chosen template, and seeds a fresh baseline. There is no
+  "not empty" error path. The document itself is never replaced with a copy.
 - One poem structure per document.
 - The script project is private to its owners; no secrets belong in it.
 
@@ -518,7 +518,7 @@ No function takes a doc ID: every call acts on `DocumentApp.getActiveDocument()`
 Menu entry points (also top-level, non-exported): `onOpen`, `openFormatter`,
 `createTemplateFromMenu` (P1 quick action), `repairFromMenu` (P1), `showAbout`.
 
-Error codes: `NOT_EMPTY`, `UNSUPPORTED_STRUCTURE`, `STRUCTURE_NOT_BOUND`,
+Error codes: `UNSUPPORTED_STRUCTURE`, `STRUCTURE_NOT_BOUND`,
 `AMBIGUOUS_STRUCTURE`, `PARSE_FAILED`, `INVALID_SONNET_COUNT`, `CONFLICT`,
 `STALE`, `BASELINE_QUOTA`, `READ_ONLY_ACCESS`. `READ_ONLY_ACCESS` covers view-only
 users running the menu item (Docs lets them run it, but writes must fail
@@ -737,7 +737,7 @@ Docs loop.
 | Bound model limits distribution                              | Medium (product)       | MVP shares/copies the doc (script travels with it); Editor Add-on is the post-MVP path                                        |
 | Script code visible to every doc editor                      | Low                    | No secrets in the project; documented in README                                                                               |
 | Sidebar too narrow for tables                                | Medium (UX)            | Fixed 300 px: stacked rows instead of tables, compact 10 px line map, one-column cards                                        |
-| "New poem" is destructive                                    | High                   | Destructive alert + required checkbox in the panel; `replaceExisting` is only sent after that explicit confirmation           |
+| Template creation is destructive                             | High                   | Destructive alert + required checkbox for "New poem"; the server always resets, so a stale empty view cannot error            |
 
 ## 12. Post-MVP backlog
 

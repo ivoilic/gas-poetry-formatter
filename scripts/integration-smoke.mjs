@@ -315,6 +315,17 @@ try {
 }
 check(repaired, "repair refuses a broken layout instead of guessing");
 
+// a template can replace an existing, even drifted, document
+context.createTemplate("crown", 7, { stanzas: "4/4/4/2" });
+const replaced = context.detectState();
+check(replaced.state === "bound", "template replaces an existing document");
+check(replaced.sonnetCount === 7, "replacement uses the requested count");
+check(replaced.lineCount === 98, "replacement binds all 98 lines");
+check(
+	context.previewSync().autoChanges.length === 0,
+	"replaced template starts in sync",
+);
+
 console.log(
 	failures
 		? `\n${failures} failure(s)`
